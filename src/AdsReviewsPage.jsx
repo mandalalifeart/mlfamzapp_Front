@@ -198,6 +198,7 @@ const RULE_LABELS = {
   pareoSeasonStart: ["Pareo season starts", "MM-DD"],
   pareoWinterStart: ["Pareo winter starts", "MM-DD"],
   pareoWinterAcosPct: ["Pareo winter: targets at", "% of summer"],
+  pareoWinterAcosOverrides: ["Pareo winter exceptions", "market %, … (100 = break-even)"],
   pareoWinterMaxRaise: ["Pareo winter: max raise per step", "%"],
   pareoWinterMinOrders: ["Pareo winter: raise only with at least", "orders"],
 };
