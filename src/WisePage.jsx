@@ -16,7 +16,7 @@ const MONTH_NAMES = [
 function formatMoney(amount, currency) {
   if (amount === null || amount === undefined) return "–";
   try {
-    return new Intl.NumberFormat("en-US", { style: "currency", currency, minimumFractionDigits: 2 }).format(amount);
+    return new Intl.NumberFormat("en-US", { style: "currency", currency, minimumFractionDigits: 2, useGrouping: false }).format(amount);
   } catch {
     return `${amount.toFixed(2)} ${currency}`;
   }
@@ -1704,14 +1704,14 @@ function HomeExpensesTable({ year, onChanged }) {
               <tr style={{ borderTop: "2px solid #ccc" }}>
                 <td style={tableCellStyle({ fontWeight: 700 })}>Total (€)</td>
                 {months.map((m) => (
-                  <td key={m} style={numberCellStyle({ fontWeight: 600 })}>{monthTotal(m) ? Math.round(monthTotal(m)).toLocaleString() : ""}</td>
+                  <td key={m} style={numberCellStyle({ fontWeight: 600 })}>{monthTotal(m) ? Math.round(monthTotal(m)).toLocaleString("en-US", { useGrouping: false }) : ""}</td>
                 ))}
                 <td style={numberCellStyle({ fontWeight: 700 })}>{formatMoney(grand, "EUR")}</td>
               </tr>
               <tr>
                 <td style={tableCellStyle({ fontWeight: 700 })}>Counted {Math.round(share * 100)}% (€)</td>
                 {months.map((m) => (
-                  <td key={m} style={numberCellStyle()}>{monthTotal(m) ? Math.round(monthTotal(m) * share).toLocaleString() : ""}</td>
+                  <td key={m} style={numberCellStyle()}>{monthTotal(m) ? Math.round(monthTotal(m) * share).toLocaleString("en-US", { useGrouping: false }) : ""}</td>
                 ))}
                 <td style={numberCellStyle({ fontWeight: 700 })}>{formatMoney(grand * share, "EUR")}</td>
               </tr>
@@ -1980,11 +1980,11 @@ function StockValuation({ reloadTick = 0 }) {
       {snap && (
         <>
           <div style={{ display: "flex", gap: "18px", flexWrap: "wrap", fontSize: "14px", marginBottom: "8px" }}>
-            <div>Units: <b>{Math.round(t.units).toLocaleString()}</b></div>
+            <div>Units: <b>{Math.round(t.units).toLocaleString("en-US", { useGrouping: false })}</b></div>
             <div>At invoice price: <b>{formatMoney(t.valueEur, "EUR")}</b> <span style={{ color: "#777" }}>({formatMoney(t.valueUsd, "USD")})</span></div>
             <div>With import duty + freight: <b>{formatMoney(t.landedEur, "EUR")}</b></div>
             {Object.entries(t.bySection || {}).map(([k, v]) => (
-              <div key={k}>{k === "home" ? "Home decor" : k === "pareo" ? "Pareo" : k}: {Math.round(v.units).toLocaleString()} units, {formatMoney(v.valueEur, "EUR")}</div>
+              <div key={k}>{k === "home" ? "Home decor" : k === "pareo" ? "Pareo" : k}: {Math.round(v.units).toLocaleString("en-US", { useGrouping: false })} units, {formatMoney(v.valueEur, "EUR")}</div>
             ))}
           </div>
           <div style={{ fontSize: "12px", color: "#666", lineHeight: 1.5, marginBottom: "8px" }}>
