@@ -9,6 +9,11 @@ import { buttonStyle } from "./buttonStyle";
 const LOCAL_API_BASE = "https://amzapi.mandalalifeart.com";
 const MARKETPLACES = ["USA", "DE", "UK", "AU"];
 const FLAG = { USA: "🇺🇸", DE: "🇩🇪", UK: "🇬🇧", AU: "🇦🇺" };
+const SC_HOST = { USA: "sellercentral.amazon.com", DE: "sellercentral.amazon.de", UK: "sellercentral.amazon.co.uk", AU: "sellercentral.amazon.com.au" };
+// Seller Central shipment summary page (2026-12-01, per the user: "a link to a shipment")
+function shipmentUrl(s) {
+  return `https://${SC_HOST[s.marketplace] || SC_HOST.USA}/fba/inbound-shipment/summary/${s.shipmentId}/contents`;
+}
 
 function cardStyle(extra = {}) {
   return { background: "#fff", border: "1px solid #ddd", borderRadius: "8px", padding: "16px", marginBottom: "16px", ...extra };
@@ -65,6 +70,7 @@ function ShipmentsTable({ rows, closed }) {
             <th style={cell(TH)}>FC</th>
             <th style={cell(TH)}>Status</th>
             <th style={cell(TH)}>Created</th>
+            {closed && <th style={cell(TH)}>Closed</th>}
             <th style={num(TH)}>Shipped</th>
             <th style={num(TH)}>Received</th>
             <th style={num(TH)}>{closed ? "Difference" : "Still to receive"}</th>
@@ -81,7 +87,10 @@ function ShipmentsTable({ rows, closed }) {
                   style={{ cursor: "pointer", background: short ? "#fff1f1" : s.stuck ? "#fff8e1" : undefined }}
                 >
                   <td style={cell({ whiteSpace: "nowrap" })}>
-                    {open[s.shipmentId] ? "▾" : "▸"} {s.shipmentId}
+                    {open[s.shipmentId] ? "▾" : "▸"}{" "}
+                    <a href={shipmentUrl(s)} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()} title="Open in Seller Central">
+                      {s.shipmentId} ↗
+                    </a>
                   </td>
                   <td style={cell()}>
                     {s.name}
@@ -97,6 +106,11 @@ function ShipmentsTable({ rows, closed }) {
                     {s.created || "–"}
                     {s.ageDays != null && !closed && <div style={{ color: "#777", fontSize: "12px" }}>{s.ageDays} days ago</div>}
                   </td>
+                  {closed && (
+                    <td style={cell({ whiteSpace: "nowrap" })} title="Date of the last unit received (Amazon's inventory ledger)">
+                      {s.closedDate || "–"}
+                    </td>
+                  )}
                   <td style={num()}>{s.shipped}</td>
                   <td style={num()}>{s.received}</td>
                   <td style={num({ fontWeight: 700, color: closed ? (diff < 0 ? "#b00020" : "#2e7d32") : "#1565c0" })}>
@@ -105,7 +119,7 @@ function ShipmentsTable({ rows, closed }) {
                 </tr>
                 {open[s.shipmentId] && (
                   <tr>
-                    <td colSpan={9} style={cell({ background: "#fafafa" })}>
+                    <td colSpan={closed ? 10 : 9} style={cell({ background: "#fafafa" })}>
                       <ItemsTable items={s.items} />
                       {short && (
                         <div style={{ color: "#b00020", fontSize: "12px", marginLeft: "24px" }}>
@@ -173,7 +187,8 @@ export default function FbaShipmentsPage() {
   }, [data, mp, showAwd]);
   const openShips = ships.filter((s) => s.open);
   const cutoff = new Date(Date.now() - closedDays * 86400000).toISOString().slice(0, 10);
-  const closedShips = ships.filter((s) => s.status === "CLOSED" && (s.closedSeen || s.created || "") >= cutoff);
+  const closedShips = ships.filter((s) => s.status === "CLOSED" && (s.closedDate || s.closedSeen || s.created || "") >= cutoff)
+    .sort((a, b) => (b.closedDate || "").localeCompare(a.closedDate || ""));
   const shownMps = mp === "all" ? MARKETPLACES : [mp];
 
   return (
