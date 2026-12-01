@@ -47,12 +47,51 @@ function formatPercent(value) {
   return value === null || value === undefined ? "n/a" : `${value.toFixed(1)}%`;
 }
 
-function currentMonthValue(metric, currentMonth) {
-  if (!metric || !metric.yearRows || !metric.yearRows[0]) return null;
-  return metric.yearRows[0].months[(currentMonth || 1) - 1];
+// Period choice (per the user 2026-12-01): this month / last month / this
+// year / last year. One GetMarketplaceSalesSummary call per marketplace
+// returns every year's monthly values, so switching the period is computed
+// here without refetching. ACOS / TACOS for a multi-month period are the
+// ratio of the summed amounts, not an average of monthly percentages.
+export const PERIODS = [
+  { key: "this_month", label: "This month" },
+  { key: "last_month", label: "Last month" },
+  { key: "this_year", label: "This year" },
+  { key: "last_year", label: "Last year" },
+];
+
+function periodCells(currentYear, currentMonth, period) {
+  // [[year, monthIndex0], ...]
+  const m = currentMonth || 1;
+  if (period === "this_month") return [[currentYear, m - 1]];
+  if (period === "last_month") return m === 1 ? [[currentYear - 1, 11]] : [[currentYear, m - 2]];
+  if (period === "this_year") return Array.from({ length: m }, (_, i) => [currentYear, i]);
+  return Array.from({ length: 12 }, (_, i) => [currentYear - 1, i]);
 }
 
-async function fetchMarketplaceRow(code) {
+function sumMetric(metric, cells) {
+  const rows = metric?.yearRows || [];
+  let total = 0;
+  let any = false;
+  for (const [year, mi] of cells) {
+    const row = rows.find((r) => r.year === year);
+    const v = row?.months?.[mi];
+    if (v !== null && v !== undefined) {
+      total += Number(v);
+      any = true;
+    }
+  }
+  return any ? total : 0;
+}
+
+export function periodLabel(period, currentYear, currentMonth) {
+  const names = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const cells = periodCells(currentYear, currentMonth, period);
+  const [y0, m0] = cells[0];
+  const [y1, m1] = cells[cells.length - 1];
+  return cells.length === 1 ? `${names[m0]} ${y0}` : `${names[m0]}-${names[m1]} ${y1}`;
+}
+
+async function fetchMarketplaceRaw(code) {
   const response = await fetch(`${LOCAL_API_BASE}/GetMarketplaceSalesSummary`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -60,14 +99,23 @@ async function fetchMarketplaceRow(code) {
   });
   const json = await response.json();
   if (!response.ok || json.status !== "success") throw new Error(json.error || "Failed to load");
-  const currentMonth = json.currentMonth;
+  return json;
+}
+
+function rowForPeriod(json, period) {
+  if (!json) return null;
+  const currentYear = new Date().getFullYear();
+  const cells = periodCells(currentYear, json.currentMonth, period);
+  const sales = sumMetric(json.sales, cells);
+  const ppcSales = sumMetric(json.ppcSales, cells);
+  const ppcSpend = sumMetric(json.ppcSpend, cells);
   return {
     currency: json.salesCurrency,
-    sales: currentMonthValue(json.sales, currentMonth),
-    ppcSales: currentMonthValue(json.ppcSales, currentMonth),
-    ppcSpend: currentMonthValue(json.ppcSpend, currentMonth),
-    acos: currentMonthValue(json.acos, currentMonth),
-    tacos: currentMonthValue(json.tacos, currentMonth),
+    sales,
+    ppcSales,
+    ppcSpend,
+    acos: ppcSales ? (ppcSpend / ppcSales) * 100 : null,
+    tacos: sales ? (ppcSpend / sales) * 100 : null,
   };
 }
 
@@ -98,7 +146,7 @@ function cellStyle(align = "left", extra = {}) {
   return { border: "1px solid #eee", padding: "8px 10px", textAlign: align, fontSize: "13px", ...extra };
 }
 
-function MarketplaceRows({ entry }) {
+function MarketplaceRows({ entry, period }) {
   const [expanded, setExpanded] = useState(false);
   const [rowData, setRowData] = useState({});
   const [loading, setLoading] = useState(false);
@@ -113,7 +161,7 @@ function MarketplaceRows({ entry }) {
     setError("");
     try {
       const codes = [entry.code, ...entry.children.map((c) => c.code)];
-      const results = await Promise.all(codes.map((code) => fetchMarketplaceRow(code)));
+      const results = await Promise.all(codes.map((code) => fetchMarketplaceRaw(code)));
       const next = {};
       codes.forEach((code, i) => {
         next[code] = results[i];
@@ -151,7 +199,7 @@ function MarketplaceRows({ entry }) {
           {hasChildren && <span style={{ display: "inline-block", width: "14px" }}>{expanded ? "▾" : "▸"}</span>}
           {entry.label}
         </td>
-        <DataCells row={rowData[entry.code]} />
+        <DataCells row={rowForPeriod(rowData[entry.code], period)} />
       </tr>
       {error && (
         <tr>
@@ -164,7 +212,7 @@ function MarketplaceRows({ entry }) {
         entry.children.map((child) => (
           <tr key={child.code}>
             <td style={cellStyle("left", { paddingLeft: "34px", color: "#555" })}>{child.label}</td>
-            <DataCells row={rowData[child.code]} />
+            <DataCells row={rowForPeriod(rowData[child.code], period)} />
           </tr>
         ))}
     </>
@@ -172,23 +220,44 @@ function MarketplaceRows({ entry }) {
 }
 
 export default function AdsCountryBreakdown() {
+  const [period, setPeriod] = useState("this_month");
+  const now = new Date();
+  const label = periodLabel(period, now.getFullYear(), now.getMonth() + 1);
+  const btn = (active) => ({
+    padding: "5px 12px",
+    borderRadius: "14px",
+    border: "1px solid " + (active ? "#2f5d8a" : "#ccc"),
+    background: active ? "#2f5d8a" : "#fff",
+    color: active ? "#fff" : "#333",
+    cursor: "pointer",
+    fontSize: "13px",
+  });
   return (
     <CollapsibleSection title="Ads Status by Marketplace" defaultOpen={false}>
+      <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", alignItems: "center", marginBottom: "10px" }}>
+        {PERIODS.map((p) => (
+          <div key={p.key} role="button" tabIndex={0} style={btn(period === p.key)} onClick={() => setPeriod(p.key)}
+            onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setPeriod(p.key); } }}>
+            {p.label}
+          </div>
+        ))}
+        <span style={{ color: "#666", fontSize: "13px", marginLeft: "6px" }}>{label}{period === "this_month" || period === "this_year" ? " (to date)" : ""}</span>
+      </div>
       <div style={{ overflowX: "auto" }}>
         <table style={{ width: "100%", borderCollapse: "collapse" }}>
           <thead>
             <tr>
               <th style={{ ...cellStyle("left"), background: "#f4f4f4" }}>Marketplace</th>
-              <th style={{ ...cellStyle("right"), background: "#f4f4f4" }}>Monthly Sales</th>
-              <th style={{ ...cellStyle("right"), background: "#f4f4f4" }}>Monthly PPC Sales</th>
-              <th style={{ ...cellStyle("right"), background: "#f4f4f4" }}>Monthly PPC Cost</th>
+              <th style={{ ...cellStyle("right"), background: "#f4f4f4" }}>Sales</th>
+              <th style={{ ...cellStyle("right"), background: "#f4f4f4" }}>PPC Sales</th>
+              <th style={{ ...cellStyle("right"), background: "#f4f4f4" }}>PPC Cost</th>
               <th style={{ ...cellStyle("right"), background: "#f4f4f4" }}>ACOS</th>
               <th style={{ ...cellStyle("right"), background: "#f4f4f4" }}>PPC Cost / Sales (TACoS)</th>
             </tr>
           </thead>
           <tbody>
             {TOP_LEVEL.map((entry) => (
-              <MarketplaceRows key={entry.code} entry={entry} />
+              <MarketplaceRows key={entry.code} entry={entry} period={period} />
             ))}
           </tbody>
         </table>
