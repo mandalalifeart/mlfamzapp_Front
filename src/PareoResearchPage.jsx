@@ -6,6 +6,62 @@ import { Link } from "react-router-dom";
 // pareo models meet the trends, and conclusions. Data = GetPareoResearch
 // (plans/pareo_research_2027.json + live sales/stock), photos = PareoImage.
 const API_BASE = import.meta.env.VITE_API_BASE || "https://amzapi.mandalalifeart.com";
+const LOCAL_API_BASE = "https://amzapi.mandalalifeart.com";
+const KEY = import.meta.env.VITE_PROPOSAL_KEY || "";
+const PAGE = "pareo-research";
+
+async function saveNote(noteKey, text) {
+  const r = await fetch(`${LOCAL_API_BASE}/SetPageNote?key=${encodeURIComponent(KEY)}`, {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ page: PAGE, noteKey, text }),
+  });
+  const j = await r.json();
+  if (j.error) throw new Error(j.error);
+}
+
+// Remarks box (per the user 2026-12-02: "add an option to add remarks"): saves on blur.
+function Remark({ noteKey, initial, placeholder, rows = 2 }) {
+  const [text, setText] = useState(initial || "");
+  const [state, setState] = useState("");
+  return (
+    <div>
+      <textarea value={text} rows={rows} placeholder={placeholder}
+        onChange={(e) => { setText(e.target.value); setState("unsaved"); }}
+        onBlur={async () => {
+          if (state !== "unsaved") return;
+          try { await saveNote(noteKey, text); setState("saved ✓"); } catch (e) { setState("save failed: " + e.message); }
+        }}
+        style={{ width: "100%", boxSizing: "border-box", fontSize: 13, fontFamily: "inherit", padding: 6, border: "1px solid #ccc", borderRadius: 6 }} />
+      {state && <div style={{ fontSize: 11, color: state.startsWith("save failed") ? "#b00020" : "#777" }}>{state}</div>}
+    </div>
+  );
+}
+
+// Colour correction per model: tick the right colour families; the verdict is recomputed.
+function ColourEditor({ m, onSaved }) {
+  const [open, setOpen] = useState(false);
+  const [sel, setSel] = useState(m.colours || []);
+  if (!open) {
+    return <button onClick={() => setOpen(true)} style={{ fontSize: 11, marginLeft: 6, cursor: "pointer", border: "1px solid #bbb", borderRadius: 10, background: "#fff", padding: "1px 7px" }}>✎ colours</button>;
+  }
+  return (
+    <div style={{ border: "1px solid #ddd", borderRadius: 6, padding: 6, margin: "6px 0", background: "#fafafa" }}>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+        {Object.keys(FAMILY_HEX).map((f) => (
+          <label key={f} style={{ fontSize: 12, display: "flex", alignItems: "center", gap: 3 }}>
+            <input type="checkbox" checked={sel.includes(f)} onChange={(e) => setSel(e.target.checked ? [...sel, f] : sel.filter((x) => x !== f))} />
+            <Chip family={f} />{f}
+          </label>
+        ))}
+      </div>
+      <div style={{ marginTop: 6, display: "flex", gap: 6 }}>
+        <button onClick={async () => { try { await saveNote(`colours|${m.sku}`, sel.join(",")); setOpen(false); onSaved(); } catch (e) { alert(e.message); } }}>Save</button>
+        {m.coloursEdited && <button onClick={async () => { await saveNote(`colours|${m.sku}`, ""); setOpen(false); onSaved(); }}>Back to automatic</button>}
+        <button onClick={() => setOpen(false)}>Cancel</button>
+      </div>
+    </div>
+  );
+}
 
 const FAMILY_HEX = {
   aqua: "#85CED1", blue: "#3D6FB6", white: "#F7F5EF", black: "#1E1E1E", pink: "#E0528F", orange: "#F0712C",
@@ -42,12 +98,12 @@ export default function PareoResearchPage() {
   const [filter, setFilter] = useState("all");
   const [hideEol, setHideEol] = useState(true);
 
-  useEffect(() => {
-    fetch(`${API_BASE}/GetPareoResearch`)
+  const load = () =>
+    fetch(`${API_BASE}/GetPareoResearch?t=${Date.now()}`, { cache: "no-store" })
       .then((r) => r.json())
       .then((j) => (j.error ? setError(j.error) : setData(j)))
       .catch((e) => setError(e.message));
-  }, []);
+  useEffect(() => { load(); }, []);
 
   const models = useMemo(() => {
     let m = data?.models || [];
@@ -73,6 +129,11 @@ export default function PareoResearchPage() {
 
       {data && (
         <>
+          <div style={{ ...card, borderLeft: "5px solid #3D6FB6" }}>
+            <h3 style={{ marginTop: 0 }}>📝 My remarks</h3>
+            <Remark noteKey="general" initial={data.notes?.general} rows={4} placeholder="General remarks on this research (saved automatically when you click outside the box)" />
+          </div>
+
           <div style={{ ...card, borderLeft: "5px solid #1e7b34" }}>
             <h3 style={{ marginTop: 0 }}>Conclusions</h3>
             <ol style={{ margin: 0, paddingLeft: 20 }}>
@@ -209,12 +270,19 @@ export default function PareoResearchPage() {
                         <span style={{ background: v.bg, color: v.color, borderRadius: 10, padding: "1px 8px", fontSize: 11, whiteSpace: "nowrap" }}>{v.label}</span>
                       </div>
                       <div style={{ color: "#666", fontSize: 12 }}>{m.type}{m.endOfLife ? " · end of life" : ""}</div>
-                      <div style={{ margin: "6px 0" }}>{(m.colours || []).map((c) => <Chip key={c} family={c} />)}<span style={{ fontSize: 12, color: "#444" }}>{m.note}</span></div>
+                      <div style={{ margin: "6px 0" }}>
+                        {(m.colours || []).map((c) => <Chip key={c} family={c} />)}
+                        <span style={{ fontSize: 12, color: "#444" }}>{m.coloursEdited ? (m.colours || []).join(", ") + " (your correction)" : m.note}</span>
+                        <ColourEditor m={m} onSaved={load} />
+                      </div>
                       {m.reasons.length > 0 && (
                         <ul style={{ margin: "4px 0", paddingLeft: 16, fontSize: 12, color: "#1e5b2e" }}>
                           {m.reasons.map((r) => <li key={r}>{r}</li>)}
                         </ul>
                       )}
+                      <div style={{ marginTop: 6 }}>
+                        <Remark noteKey={`note|${m.sku}`} initial={m.remark} placeholder="Remark…" />
+                      </div>
                       <div style={{ display: "flex", gap: 12, fontSize: 12, marginTop: 6, color: "#333" }}>
                         <span>{data.years[0]}: <b>{m.unitsThisYear.toLocaleString()}</b></span>
                         <span>{data.years[1]}: {m.unitsLastYear.toLocaleString()}</span>
