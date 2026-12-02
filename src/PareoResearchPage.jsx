@@ -9,7 +9,7 @@ const API_BASE = import.meta.env.VITE_API_BASE || "https://amzapi.mandalalifeart
 
 const FAMILY_HEX = {
   aqua: "#85CED1", blue: "#3D6FB6", white: "#F7F5EF", black: "#1E1E1E", pink: "#E0528F", orange: "#F0712C",
-  coral: "#E8775E", red: "#9E2A2F", earth: "#B8714F", green: "#7DA05A", lavender: "#B7A5D3",
+  coral: "#E8775E", red: "#9E2A2F", earth: "#B8714F", green: "#7DA05A", lavender: "#B7A5D3", yellow: "#F2C230",
 };
 const VERDICT = {
   strong: { label: "Meets 2027 trends", bg: "#e6f4ea", color: "#1e7b34" },
@@ -183,7 +183,7 @@ export default function PareoResearchPage() {
             </div>
             <div style={{ fontSize: 12, color: "#666", marginBottom: 10 }}>
               Meets = blue/aqua (2027 colour of the year) or white/black (top searched colours), or palette colour + trend print.
-              Units = all Amazon marketplaces; stock = FBA/AWD/LG in USA, DE, UK, AU, JP. Colours read from our product photos — where a photo is shared between SKUs, from the title.
+              Units = all Amazon marketplaces; stock = FBA/AWD/LG in USA, DE, UK, AU, JP. Big image = the fabric swatch (real colours); small image = Amazon main image. Colours read from the swatches.
             </div>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(250px, 1fr))", gap: 12 }}>
               {models.map((m) => {
@@ -191,8 +191,15 @@ export default function PareoResearchPage() {
                 return (
                   <div key={m.sku} style={{ border: "1px solid #ddd", borderRadius: 8, overflow: "hidden", background: "#fff", display: "flex", flexDirection: "column" }}>
                     {m.hasImage ? (
-                      <img src={`${API_BASE}/PareoImage?sku=${encodeURIComponent(m.sku)}`} alt={m.sku} loading="lazy"
-                        style={{ width: "100%", height: 240, objectFit: "cover", background: "#eee" }} />
+                      <div style={{ position: "relative" }}>
+                        <img src={`${API_BASE}/PareoImage?sku=${encodeURIComponent(m.sku)}&kind=swatch`} alt={`${m.sku} fabric`} loading="lazy"
+                          style={{ width: "100%", height: 240, objectFit: "cover", background: "#eee", display: "block" }} />
+                        {m.hasMain && (
+                          <img src={`${API_BASE}/PareoImage?sku=${encodeURIComponent(m.sku)}&kind=main`} alt={`${m.sku} main`} loading="lazy"
+                            title="Amazon main image"
+                            style={{ position: "absolute", right: 6, bottom: 6, width: 70, height: 90, objectFit: "cover", border: "2px solid #fff", borderRadius: 4, boxShadow: "0 1px 4px rgba(0,0,0,.4)" }} />
+                        )}
+                      </div>
                     ) : (
                       <div style={{ height: 240, background: "#eee", display: "flex", alignItems: "center", justifyContent: "center", color: "#888" }}>no photo</div>
                     )}
