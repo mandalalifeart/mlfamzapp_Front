@@ -60,6 +60,7 @@ export const MENU = [
     items: [
       ["Etsy", "/etsy"],
       ["Product research", "/product-research"],
+      ["Pareo research 2027", "/pareo-research"],
       ["Ops dashboard", "/ops"],
     ],
   },

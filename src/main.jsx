@@ -25,6 +25,7 @@ import AsinAnalyticsPage from "./AsinAnalyticsPage";
 import ArcherPage from "./ArcherPage";
 import ProductResearchPage from "./ProductResearchPage";
 import FbaShipmentsPage from "./FbaShipmentsPage";
+import PareoResearchPage from "./PareoResearchPage";
 import FbaFeesPage from "./FbaFeesPage";
 import ChecksPage from "./ChecksPage";
 import TodoPage from "./TodoPage";
@@ -63,6 +64,7 @@ ReactDOM.createRoot(document.getElementById("root")).render(
         <Route path="/archer" element={<ArcherPage />} />
         <Route path="/product-research" element={<ProductResearchPage />} />
         <Route path="/fba-shipments" element={<FbaShipmentsPage />} />
+        <Route path="/pareo-research" element={<PareoResearchPage />} />
         <Route path="/fba-fees" element={<FbaFeesPage />} />
         <Route path="/checks" element={<ChecksPage />} />
         <Route path="/todo" element={<TodoPage />} />

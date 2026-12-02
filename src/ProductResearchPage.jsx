@@ -371,6 +371,7 @@ export default function ProductResearchPage() {
       <div style={{ display: "flex", alignItems: "center", gap: "12px", flexWrap: "wrap" }}>
         <Link to="/">← Home</Link>
         <h2 style={{ margin: 0 }}>New Products Research</h2>
+        <Link to="/pareo-research">🏖️ Pareo research 2027 →</Link>
         <button style={buttonStyle(running)} disabled={running} onClick={refresh}>
           {running ? "Researching… (2-4 min)" : "Refresh from Amazon"}
         </button>

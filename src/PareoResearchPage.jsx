@@ -1,0 +1,232 @@
+import { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
+
+// Pareo product research - trends 2027 (2026-12-02, per the user): suggested
+// colours with swatches, styles/prints, Amazon search evidence, which of our
+// pareo models meet the trends, and conclusions. Data = GetPareoResearch
+// (plans/pareo_research_2027.json + live sales/stock), photos = PareoImage.
+const API_BASE = import.meta.env.VITE_API_BASE || "https://amzapi.mandalalifeart.com";
+
+const FAMILY_HEX = {
+  aqua: "#85CED1", blue: "#3D6FB6", white: "#F7F5EF", black: "#1E1E1E", pink: "#E0528F", orange: "#F0712C",
+  coral: "#E8775E", red: "#9E2A2F", earth: "#B8714F", green: "#7DA05A", lavender: "#B7A5D3",
+};
+const VERDICT = {
+  strong: { label: "Meets 2027 trends", bg: "#e6f4ea", color: "#1e7b34" },
+  partial: { label: "Partly", bg: "#fff6e0", color: "#9a6700" },
+  weak: { label: "Not on trend", bg: "#fdecea", color: "#b3261e" },
+};
+
+const card = { background: "#fff", border: "1px solid #ddd", borderRadius: "8px", padding: "16px", marginBottom: "16px" };
+const cell = { border: "1px solid #ddd", padding: "6px 8px", fontSize: "13px", verticalAlign: "top" };
+const num = { ...cell, textAlign: "right", whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" };
+const head = { ...cell, background: "#f4f4f4", fontWeight: 700 };
+
+function textOn(hex) {
+  const n = parseInt(hex.slice(1), 16);
+  const l = (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
+  return l > 0.6 ? "#222" : "#fff";
+}
+
+function Chip({ family }) {
+  const hex = FAMILY_HEX[family] || "#ccc";
+  return (
+    <span title={family} style={{ display: "inline-block", width: 18, height: 18, borderRadius: 9, background: hex,
+      border: "1px solid #999", marginRight: 4, verticalAlign: "middle" }} />
+  );
+}
+
+export default function PareoResearchPage() {
+  const [data, setData] = useState(null);
+  const [error, setError] = useState("");
+  const [filter, setFilter] = useState("all");
+  const [hideEol, setHideEol] = useState(true);
+
+  useEffect(() => {
+    fetch(`${API_BASE}/GetPareoResearch`)
+      .then((r) => r.json())
+      .then((j) => (j.error ? setError(j.error) : setData(j)))
+      .catch((e) => setError(e.message));
+  }, []);
+
+  const models = useMemo(() => {
+    let m = data?.models || [];
+    if (hideEol) m = m.filter((x) => !x.endOfLife);
+    if (filter !== "all") m = m.filter((x) => x.verdict === filter);
+    return m;
+  }, [data, filter, hideEol]);
+  const counts = useMemo(() => {
+    const c = { strong: 0, partial: 0, weak: 0 };
+    (data?.models || []).filter((x) => !hideEol || !x.endOfLife).forEach((x) => (c[x.verdict] += 1));
+    return c;
+  }, [data, hideEol]);
+
+  return (
+    <div style={{ padding: "10px", fontFamily: "Arial, sans-serif", background: "#fafafa", minHeight: "100vh", maxWidth: "1200px", margin: "0 auto" }}>
+      <div style={{ marginBottom: "10px" }}>
+        <Link to="/">← Home</Link> · <Link to="/product-research">Product research</Link>
+      </div>
+      <h2 style={{ textAlign: "center", marginBottom: 4 }}>🏖️ Pareo research — trends 2027</h2>
+      {data && <div style={{ textAlign: "center", color: "#777", fontSize: 12, marginBottom: 12 }}>Research {data.updated} · sales and stock are live</div>}
+      {error && <div style={{ ...card, color: "#b00020" }}>{error}</div>}
+      {!data && !error && <div>Loading…</div>}
+
+      {data && (
+        <>
+          <div style={{ ...card, borderLeft: "5px solid #1e7b34" }}>
+            <h3 style={{ marginTop: 0 }}>Conclusions</h3>
+            <ol style={{ margin: 0, paddingLeft: 20 }}>
+              {data.conclusions.map((c, i) => (
+                <li key={i} style={{ marginBottom: 8, fontSize: 14, lineHeight: 1.45 }}>{c}</li>
+              ))}
+            </ol>
+          </div>
+
+          <div style={card}>
+            <h3 style={{ marginTop: 0 }}>🎨 Suggested colours for 2027</h3>
+            <div style={{ fontSize: 12, color: "#666", marginBottom: 10 }}>
+              Swatches are screen colours. Only Aqua Splash is an exact Pantone value; the others are close approximations. Match to the supplier's shade card.
+            </div>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))", gap: 12 }}>
+              {data.colours.map((c) => (
+                <div key={c.name} style={{ border: "1px solid #ddd", borderRadius: 8, overflow: "hidden", background: "#fff" }}>
+                  <div style={{ height: 110, background: c.hex, color: textOn(c.hex), display: "flex", alignItems: "flex-end", padding: 10, boxSizing: "border-box" }}>
+                    <div>
+                      <div style={{ fontWeight: 700, fontSize: 16 }}>{c.name}</div>
+                      <div style={{ fontSize: 12, opacity: 0.85 }}>{c.hex}{c.exact ? " · Pantone 14-4812" : " · approx."}</div>
+                    </div>
+                  </div>
+                  <div style={{ padding: 10, fontSize: 12, lineHeight: 1.4 }}>
+                    <div>{c.source}</div>
+                    <div style={{ color: "#555", marginTop: 4 }}>🔎 {c.search}</div>
+                    <div style={{ color: "#555", marginTop: 4 }}>
+                      Our models: {(data.models || []).filter((m) => !m.endOfLife && (m.colours || []).includes(c.family)).length}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div style={card}>
+            <h3 style={{ marginTop: 0 }}>👗 Styles & prints</h3>
+            <div style={{ overflowX: "auto" }}>
+              <table style={{ borderCollapse: "collapse", width: "100%", minWidth: 640 }}>
+                <thead>
+                  <tr><th style={head}>Trend</th><th style={head}>Evidence</th><th style={head}>Source</th><th style={head}>For us</th></tr>
+                </thead>
+                <tbody>
+                  {data.styles.map((s) => (
+                    <tr key={s.name}>
+                      <td style={{ ...cell, fontWeight: 700 }}>{s.name}</td>
+                      <td style={cell}>{s.evidence}</td>
+                      <td style={cell}>{s.forecast ? "Forecast" : "Amazon searches"}</td>
+                      <td style={cell}>{s.us}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div style={card}>
+            <h3 style={{ marginTop: 0 }}>🔎 What Amazon US buyers search</h3>
+            <div style={{ fontSize: 12, color: "#666", marginBottom: 8 }}>{data.search.source}. {data.search.score_note}; lower rank = more searches.</div>
+            <div style={{ display: "flex", gap: 24, flexWrap: "wrap" }}>
+              <table style={{ borderCollapse: "collapse", minWidth: 320, flex: "1 1 320px" }}>
+                <thead>
+                  <tr><th style={head}>Word in search</th><th style={head}>Score</th><th style={head}>Terms</th><th style={head}>Best rank</th></tr>
+                </thead>
+                <tbody>
+                  {data.search.words.map(([w, s, n, b]) => {
+                    const max = data.search.words[0][1];
+                    return (
+                      <tr key={w}>
+                        <td style={cell}>{w}</td>
+                        <td style={{ ...cell, minWidth: 140 }}>
+                          <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                            <div style={{ width: `${Math.max((s / max) * 100, 1)}px`, height: 10, background: "#3D6FB6", borderRadius: 2 }} />
+                            <span style={{ fontSize: 12 }}>{s}</span>
+                          </div>
+                        </td>
+                        <td style={num}>{n}</td>
+                        <td style={num}>{b ? `#${b.toLocaleString()}` : "–"}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+              <table style={{ borderCollapse: "collapse", minWidth: 260, flex: "0 1 300px", alignSelf: "flex-start" }}>
+                <thead>
+                  <tr><th style={head}>Top sarong / pareo searches</th><th style={head}>Rank</th></tr>
+                </thead>
+                <tbody>
+                  {data.search.top_terms.map(([t, r]) => (
+                    <tr key={t}><td style={cell}>{t}</td><td style={num}>#{r.toLocaleString()}</td></tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div style={card}>
+            <h3 style={{ marginTop: 0 }}>🧺 Our pareo models vs the 2027 trends</h3>
+            <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "center", marginBottom: 10, fontSize: 13 }}>
+              {["all", "strong", "partial", "weak"].map((v) => (
+                <button key={v} onClick={() => setFilter(v)}
+                  style={{ padding: "4px 10px", borderRadius: 14, border: "1px solid #bbb", cursor: "pointer",
+                    background: filter === v ? "#333" : "#fff", color: filter === v ? "#fff" : "#333" }}>
+                  {v === "all" ? "All" : `${VERDICT[v].label} (${counts[v]})`}
+                </button>
+              ))}
+              <label><input type="checkbox" checked={hideEol} onChange={(e) => setHideEol(e.target.checked)} /> hide end-of-life</label>
+            </div>
+            <div style={{ fontSize: 12, color: "#666", marginBottom: 10 }}>
+              Meets = blue/aqua (2027 colour of the year) or white/black (top searched colours), or palette colour + trend print.
+              Units = all Amazon marketplaces; stock = FBA/AWD/LG in USA, DE, UK, AU, JP. Colours read from our product photos — where a photo is shared between SKUs, from the title.
+            </div>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(250px, 1fr))", gap: 12 }}>
+              {models.map((m) => {
+                const v = VERDICT[m.verdict];
+                return (
+                  <div key={m.sku} style={{ border: "1px solid #ddd", borderRadius: 8, overflow: "hidden", background: "#fff", display: "flex", flexDirection: "column" }}>
+                    {m.hasImage ? (
+                      <img src={`${API_BASE}/PareoImage?sku=${encodeURIComponent(m.sku)}`} alt={m.sku} loading="lazy"
+                        style={{ width: "100%", height: 240, objectFit: "cover", background: "#eee" }} />
+                    ) : (
+                      <div style={{ height: 240, background: "#eee", display: "flex", alignItems: "center", justifyContent: "center", color: "#888" }}>no photo</div>
+                    )}
+                    <div style={{ padding: 10, fontSize: 13, lineHeight: 1.4, flex: 1 }}>
+                      <div style={{ display: "flex", justifyContent: "space-between", gap: 6, alignItems: "baseline" }}>
+                        <Link to={`/product?sku=${encodeURIComponent(m.sku)}`} style={{ fontWeight: 700 }}>{m.sku}</Link>
+                        <span style={{ background: v.bg, color: v.color, borderRadius: 10, padding: "1px 8px", fontSize: 11, whiteSpace: "nowrap" }}>{v.label}</span>
+                      </div>
+                      <div style={{ color: "#666", fontSize: 12 }}>{m.type}{m.endOfLife ? " · end of life" : ""}</div>
+                      <div style={{ margin: "6px 0" }}>{(m.colours || []).map((c) => <Chip key={c} family={c} />)}<span style={{ fontSize: 12, color: "#444" }}>{m.note}</span></div>
+                      {m.reasons.length > 0 && (
+                        <ul style={{ margin: "4px 0", paddingLeft: 16, fontSize: 12, color: "#1e5b2e" }}>
+                          {m.reasons.map((r) => <li key={r}>{r}</li>)}
+                        </ul>
+                      )}
+                      <div style={{ display: "flex", gap: 12, fontSize: 12, marginTop: 6, color: "#333" }}>
+                        <span>{data.years[0]}: <b>{m.unitsThisYear.toLocaleString()}</b></span>
+                        <span>{data.years[1]}: {m.unitsLastYear.toLocaleString()}</span>
+                        <span>stock: {m.stock.toLocaleString()}</span>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          <div style={{ ...card, fontSize: 12, color: "#555" }}>
+            <b>Sources:</b> Pantone Colour of the Year 2027 (pantone.com, Time, WWD) · WGSN/Coloro S/S 27 key colours (wgsn.com, FashionUnited, WWD) ·
+            Pantone SS27 trend colours · resort/swim 2027 forecasts (Fashion Gone Rogue, C2 Fashion Studio, Pinecrest Fabrics, Club Moda, Art Pattern Studio) ·
+            resort 2026 guides (Bow & Arrow, Linea Textil) · Amazon Brand Analytics search terms (our account). Notes: AmzBot/plans/beachwear-trends-2027.md.
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
