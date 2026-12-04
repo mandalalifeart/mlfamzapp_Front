@@ -44,6 +44,7 @@ export const MENU = [
       ["📈 Sales & profit growth", "/growth"],
       ["Checks (weekly + monthly)", "/checks"],
       ["To-do list", "/todo"],
+      ["Suppliers & contacts", "/suppliers"],
       ["Ads reviews + checklists", "/ads-reviews"],
     ],
   },

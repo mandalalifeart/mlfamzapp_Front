@@ -29,6 +29,7 @@ import PareoResearchPage from "./PareoResearchPage";
 import FbaFeesPage from "./FbaFeesPage";
 import ChecksPage from "./ChecksPage";
 import TodoPage from "./TodoPage";
+import SuppliersPage from "./SuppliersPage";
 import GrowthPage from "./GrowthPage";
 import PriceSimulationPage from "./PriceSimulationPage";
 import ImportShipmentsPage from "./ImportShipmentsPage";
@@ -68,6 +69,7 @@ ReactDOM.createRoot(document.getElementById("root")).render(
         <Route path="/fba-fees" element={<FbaFeesPage />} />
         <Route path="/checks" element={<ChecksPage />} />
         <Route path="/todo" element={<TodoPage />} />
+        <Route path="/suppliers" element={<SuppliersPage />} />
         <Route path="/growth" element={<GrowthPage />} />
         <Route path="/price-simulation" element={<PriceSimulationPage />} />
         <Route path="/shipments" element={<ImportShipmentsPage />} />
