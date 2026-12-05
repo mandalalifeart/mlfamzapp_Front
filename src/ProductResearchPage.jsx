@@ -180,7 +180,7 @@ export default function ProductResearchPage() {
   const [error, setError] = useState("");
   const [open, setOpen] = useState({});
   const [running, setRunning] = useState(false);
-  const [sortKey, setSortKey] = useState("score");
+  const [sortKey, setSortKey] = useState("money");
   const [kind, setKind] = useState("marked");
 
   async function load() {
@@ -210,7 +210,7 @@ export default function ProductResearchPage() {
 
   const ideas = useMemo(() => {
     const kindOf = (i) => (i.kind === "bundle" ? "bundle" : i.kind === "lamp" ? "lamp" : i.id.startsWith("mushroom") || i.id.startsWith("groovy") || i.id.startsWith("cottagecore") ? "mushroom" : "other");
-    const val = (i) => (sortKey === "score" ? i.score?.score : (i.research || {})[sortKey]) ?? -1;
+    const val = (i) => (sortKey === "money" ? (i.money ? (i.money.low + i.money.high) / 2 : null) : sortKey === "score" ? i.score?.score : (i.research || {})[sortKey]) ?? -1;
     const sorted = (l) => l.sort((a, b) => val(b) - val(a));
     const all = data?.ideas || [];
     if (kind === "bundle") {
@@ -237,6 +237,7 @@ export default function ProductResearchPage() {
             <thead>
               <tr>
                 <th style={head}>#</th>
+                {sortHead("money", "Money / month", "Expected profit per month after ~6 months: realistic units x profit per unit (rough estimate, hover for the basis)")}
                 {sortHead("score", "Score (0-100)", "Demand 35 (on-theme competitors outselling our best pouf, 20+ = full) + strong sellers 20 (on-theme under #100k, 10+ = full) + price 25 (share of results priced $20+) + our proof 20 (our ad orders on these searches, 90 days, 20+ = full)")}
                 <th style={{ ...head, width: "24%" }}>Idea</th>
                 <th style={head}>Our price / bundle</th>
@@ -261,6 +262,9 @@ export default function ProductResearchPage() {
                       <td style={{ ...num, fontWeight: 700 }}>
                         <MarkStar key={`${idea.id}-${idea.marked}`} idea={idea} onSaved={(id, v) => setData((d) => ({ ...d, ideas: d.ideas.map((x) => (x.id === id ? { ...x, marked: v } : x)) }))} />
                         {idea.rank ?? "–"}
+                      </td>
+                      <td style={{ ...num, fontWeight: 700, color: "#1f5fbf", whiteSpace: "nowrap" }} title={idea.money?.basis || ""}>
+                        {idea.money ? `$${idea.money.low.toLocaleString()}–${idea.money.high.toLocaleString()}` : "–"}
                       </td>
                       <td
                         style={{ ...num, fontWeight: 700, fontSize: "16px", color: (idea.score?.score ?? 0) >= 60 ? "#2e7d32" : (idea.score?.score ?? 0) >= 35 ? "#b26a00" : "#888" }}
@@ -295,14 +299,14 @@ export default function ProductResearchPage() {
                     </tr>
                     {idea.marked && (
                       <tr>
-                        <td colSpan={12} style={{ ...cell, background: "#fffdf3" }}>
+                        <td colSpan={13} style={{ ...cell, background: "#fffdf3" }}>
                           <ProfitCalc key={idea.id} idea={idea} />
                         </td>
                       </tr>
                     )}
                     {isOpen && (
                       <tr>
-                        <td colSpan={12} style={{ ...cell, background: "#fafafa" }}>
+                        <td colSpan={13} style={{ ...cell, background: "#fafafa" }}>
                           {(idea.images || []).length > 0 && (
                             <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", marginBottom: "8px" }}>
                               {idea.images.map((src) => (
