@@ -134,6 +134,29 @@ export default function PareoResearchPage() {
             <Remark noteKey="general" initial={data.notes?.general} rows={4} placeholder="General remarks on this research (saved automatically when you click outside the box)" />
           </div>
 
+          {(data.designs || []).length > 0 && (
+            <div style={{ ...card, borderLeft: "5px solid #c2185b" }}>
+              <h3 style={{ marginTop: 0 }}>🎨 New designs 2027 – pareos + matching bags</h3>
+              <div style={{ fontSize: 12, color: "#777", marginBottom: 8 }}>Mockups made with the user, updated {data.designs_updated}. Click an image to open it full size.</div>
+              {data.designs.map((g) => (
+                <details key={g.title} open style={{ marginBottom: 14 }}>
+                  <summary style={{ cursor: "pointer", fontWeight: 700, fontSize: 15, margin: "6px 0" }}>{g.title}</summary>
+                  <ul style={{ margin: "4px 0 10px", paddingLeft: 18, fontSize: 13, lineHeight: 1.45 }}>
+                    {g.notes.map((n) => <li key={n}>{n}</li>)}
+                  </ul>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(180px, 1fr))", gap: 10 }}>
+                    {g.items.map((it) => (
+                      <a key={it.image} href={it.image} target="_blank" rel="noreferrer" style={{ textDecoration: "none", color: "#333" }}>
+                        <img src={it.image} alt={it.caption} loading="lazy" style={{ width: "100%", height: 150, objectFit: "cover", borderRadius: 6, background: "#eee", display: "block" }} />
+                        <div style={{ fontSize: 12, marginTop: 3 }}>{it.caption}</div>
+                      </a>
+                    ))}
+                  </div>
+                </details>
+              ))}
+            </div>
+          )}
+
           <div style={{ ...card, borderLeft: "5px solid #1e7b34" }}>
             <h3 style={{ marginTop: 0 }}>Conclusions</h3>
             <ol style={{ margin: 0, paddingLeft: 20 }}>
