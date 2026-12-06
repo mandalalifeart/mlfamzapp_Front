@@ -153,7 +153,7 @@ export default function PareoResearchPage() {
                         </thead>
                         <tbody>
                           {g.table.rows.map((r, ri) => (
-                            <tr key={r[1]} style={{ opacity: r[2] === "SKIPPED" ? 0.55 : 1 }}>
+                            <tr key={r[1]} style={{ opacity: r[2] === "0" ? 0.55 : 1 }}>
                               {g.table.images && (
                                 <td style={{ padding: "6px 8px", borderBottom: "1px solid #e8ebf1", verticalAlign: "top" }}>
                                   {g.table.images[ri] && (
@@ -165,7 +165,7 @@ export default function PareoResearchPage() {
                               )}
                               {r.map((v, i) => (
                                 <td key={i} style={{ padding: "6px 8px", borderBottom: "1px solid #e8ebf1", verticalAlign: "top", fontWeight: i === 1 ? 600 : 400,
-                                  color: i === 2 ? (v === "MAIN" ? "#1e7b34" : v.startsWith("TEST") ? "#b06000" : "#777") : undefined }}>{v}</td>
+                                  whiteSpace: i === 2 ? "nowrap" : undefined }}>{v}</td>
                               ))}
                             </tr>
                           ))}
