@@ -141,9 +141,39 @@ export default function PareoResearchPage() {
               {data.designs.map((g) => (
                 <details key={g.title} open style={{ marginBottom: 14 }}>
                   <summary style={{ cursor: "pointer", fontWeight: 700, fontSize: 15, margin: "6px 0" }}>{g.title}</summary>
-                  <ul style={{ margin: "4px 0 10px", paddingLeft: 18, fontSize: 13, lineHeight: 1.45 }}>
-                    {g.notes.map((n) => <li key={n}>{n}</li>)}
-                  </ul>
+                  {g.intro && <p style={{ fontSize: 14, margin: "6px 0 10px", lineHeight: 1.5 }}>{g.intro}</p>}
+                  {g.table && (
+                    <div style={{ overflowX: "auto", marginBottom: 12 }}>
+                      <table style={{ borderCollapse: "collapse", width: "100%", fontSize: 13 }}>
+                        <thead>
+                          <tr>{g.table.columns.map((c) => <th key={c} style={{ textAlign: "left", padding: "6px 8px", background: "#f1f3f7", borderBottom: "2px solid #d9dee8", whiteSpace: "nowrap" }}>{c}</th>)}</tr>
+                        </thead>
+                        <tbody>
+                          {g.table.rows.map((r) => (
+                            <tr key={r[1]} style={{ opacity: r[2] === "SKIPPED" ? 0.55 : 1 }}>
+                              {r.map((v, i) => (
+                                <td key={i} style={{ padding: "6px 8px", borderBottom: "1px solid #e8ebf1", verticalAlign: "top", fontWeight: i === 1 ? 600 : 400,
+                                  color: i === 2 ? (v === "MAIN" ? "#1e7b34" : v.startsWith("TEST") ? "#b06000" : "#777") : undefined }}>{v}</td>
+                              ))}
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                  {(g.sections || []).map((s) => (
+                    <div key={s.title} style={{ margin: "8px 0 10px" }}>
+                      <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 2 }}>{s.title}</div>
+                      <ul style={{ margin: "2px 0 0", paddingLeft: 18, fontSize: 13, lineHeight: 1.5 }}>
+                        {s.bullets.map((b) => <li key={b} style={{ marginBottom: 3 }}>{b}</li>)}
+                      </ul>
+                    </div>
+                  ))}
+                  {(g.notes || []).length > 0 && (
+                    <ul style={{ margin: "4px 0 10px", paddingLeft: 18, fontSize: 13, lineHeight: 1.45 }}>
+                      {g.notes.map((n) => <li key={n}>{n}</li>)}
+                    </ul>
+                  )}
                   {(g.links || []).length > 0 && (
                     <div style={{ fontSize: 13, margin: "0 0 10px" }}>
                       {g.links.map((l) => <div key={l.url}>🔗 <a href={l.url} target="_blank" rel="noreferrer">{l.label}</a></div>)}
