@@ -874,6 +874,48 @@ function LastOrdersTable({ title, rows, isMobile, promoNames }) {
   );
 }
 
+// Auto-refresh (per the user 2026-12-06): when the report runs up to today (Los Angeles date),
+// request a fresh report every 15 minutes by reloading the home page with the same dates
+// (the home page auto-submits valid ?startDate=&endDate= params and comes back here).
+const AUTO_REFRESH_MS = 15 * 60 * 1000;
+const laDate = (d) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles" }).format(d);
+
+function useTodayAutoRefresh(startDate, endDate) {
+  const [enabled, setEnabled] = useState(() => {
+    try {
+      return localStorage.getItem("reportViewAutoRefresh") !== "off";
+    } catch {
+      return true;
+    }
+  });
+  const isToday = Boolean(endDate) && laDate(new Date(endDate)) === laDate(new Date());
+  const [left, setLeft] = useState(AUTO_REFRESH_MS);
+  useEffect(() => {
+    if (!isToday || !enabled || !startDate) return undefined;
+    const due = Date.now() + AUTO_REFRESH_MS;
+    const t = setInterval(() => {
+      const ms = due - Date.now();
+      setLeft(Math.max(0, ms));
+      if (ms <= 0) {
+        clearInterval(t);
+        const start = laDate(new Date(startDate));
+        window.location.href = `/?startDate=${start}&endDate=${laDate(new Date())}`;
+      }
+    }, 1000);
+    return () => clearInterval(t);
+  }, [isToday, enabled, startDate]);
+  const toggle = () => {
+    const v = !enabled;
+    setEnabled(v);
+    try {
+      localStorage.setItem("reportViewAutoRefresh", v ? "on" : "off");
+    } catch {
+      /* ignore */
+    }
+  };
+  return { isToday, enabled, left, toggle };
+}
+
 export default function ReportViewPage() {
   const location = useLocation();
 
@@ -881,6 +923,7 @@ export default function ReportViewPage() {
   const deReportId = location.state?.deReportId || "";
   const startDate = location.state?.startDate || "";
   const endDate = location.state?.endDate || "";
+  const autoRefresh = useTodayAutoRefresh(startDate, endDate);
 
   const [loadingUsa, setLoadingUsa] = useState(false);
   const [loadingDe, setLoadingDe] = useState(false);
@@ -1340,6 +1383,16 @@ export default function ReportViewPage() {
         <div><strong>DE Request ID:</strong> {deReportId || "-"}</div>
         <div><strong>Start:</strong> {startDate || "-"}</div>
         <div><strong>End:</strong> {endDate || "-"}</div>
+        {autoRefresh.isToday && (
+          <div style={{ marginTop: 6, fontSize: 13 }}>
+            🔄 Today's report – {autoRefresh.enabled
+              ? `new report in ${Math.floor(autoRefresh.left / 60000)}:${String(Math.floor((autoRefresh.left % 60000) / 1000)).padStart(2, "0")} (every 15 min)`
+              : "auto-refresh is off"}{" "}
+            <button onClick={autoRefresh.toggle} style={{ fontSize: 12, padding: "2px 8px", marginLeft: 6, cursor: "pointer", width: "auto" }}>
+              {autoRefresh.enabled ? "Stop" : "Start"}
+            </button>
+          </div>
+        )}
       </div>
 
       <div style={{ maxWidth: "1100px", marginInline: "auto" }}>
