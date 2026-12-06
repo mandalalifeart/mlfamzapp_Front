@@ -73,7 +73,7 @@ const VERDICT = {
   weak: { label: "Not on trend", bg: "#fdecea", color: "#b3261e" },
 };
 
-const card = { background: "#fff", border: "1px solid #ddd", borderRadius: "8px", padding: "16px", marginBottom: "16px" };
+const card = { textAlign: "left", background: "#fff", border: "1px solid #ddd", borderRadius: "8px", padding: "16px", marginBottom: "16px" };
 const cell = { border: "1px solid #ddd", padding: "6px 8px", fontSize: "13px", verticalAlign: "top" };
 const num = { ...cell, textAlign: "right", whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" };
 const head = { ...cell, background: "#f4f4f4", fontWeight: 700 };
@@ -118,7 +118,7 @@ export default function PareoResearchPage() {
   }, [data, hideEol]);
 
   return (
-    <div style={{ padding: "10px", fontFamily: "Arial, sans-serif", background: "#fafafa", minHeight: "100vh", maxWidth: "1200px", margin: "0 auto" }}>
+    <div style={{ textAlign: "left", padding: "10px", fontFamily: "Arial, sans-serif", background: "#fafafa", minHeight: "100vh", maxWidth: "1200px", margin: "0 auto" }}>
       <div style={{ marginBottom: "10px" }}>
         <Link to="/">← Home</Link> · <Link to="/product-research">Product research</Link>
       </div>
@@ -146,11 +146,23 @@ export default function PareoResearchPage() {
                     <div style={{ overflowX: "auto", marginBottom: 12 }}>
                       <table style={{ borderCollapse: "collapse", width: "100%", fontSize: 13 }}>
                         <thead>
-                          <tr>{g.table.columns.map((c) => <th key={c} style={{ textAlign: "left", padding: "6px 8px", background: "#f1f3f7", borderBottom: "2px solid #d9dee8", whiteSpace: "nowrap" }}>{c}</th>)}</tr>
+                          <tr>
+                            {g.table.images && <th style={{ textAlign: "left", padding: "6px 8px", background: "#f1f3f7", borderBottom: "2px solid #d9dee8" }}>Image</th>}
+                            {g.table.columns.map((c) => <th key={c} style={{ textAlign: "left", padding: "6px 8px", background: "#f1f3f7", borderBottom: "2px solid #d9dee8", whiteSpace: "nowrap" }}>{c}</th>)}
+                          </tr>
                         </thead>
                         <tbody>
-                          {g.table.rows.map((r) => (
+                          {g.table.rows.map((r, ri) => (
                             <tr key={r[1]} style={{ opacity: r[2] === "SKIPPED" ? 0.55 : 1 }}>
+                              {g.table.images && (
+                                <td style={{ padding: "6px 8px", borderBottom: "1px solid #e8ebf1", verticalAlign: "top" }}>
+                                  {g.table.images[ri] && (
+                                    <a href={g.table.images[ri]} target="_blank" rel="noreferrer">
+                                      <img src={g.table.images[ri]} alt={r[1]} loading="lazy" style={{ width: 110, height: 82, objectFit: "cover", borderRadius: 6, display: "block" }} />
+                                    </a>
+                                  )}
+                                </td>
+                              )}
                               {r.map((v, i) => (
                                 <td key={i} style={{ padding: "6px 8px", borderBottom: "1px solid #e8ebf1", verticalAlign: "top", fontWeight: i === 1 ? 600 : 400,
                                   color: i === 2 ? (v === "MAIN" ? "#1e7b34" : v.startsWith("TEST") ? "#b06000" : "#777") : undefined }}>{v}</td>
