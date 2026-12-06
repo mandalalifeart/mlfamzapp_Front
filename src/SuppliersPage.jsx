@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 // One card per supplier / forwarder / warehouse / service, with tags and contact people.
 const LOCAL_API_BASE = "https://amzapi.mandalalifeart.com";
 const KEY = import.meta.env.VITE_PROPOSAL_KEY || "";
-const KINDS = ["supplier", "forwarder", "warehouse", "service", "candidate"];
+const KINDS = ["supplier", "forwarder", "warehouse", "service", "candidate", "inspiration"];
 const STATUSES = ["active", "testing", "candidate", "stopped"];
 const TEXT_FIELDS = [
   ["country", "Country"], ["city", "City"], ["products", "Products"], ["website", "Website"], ["address", "Address"],
@@ -171,7 +171,18 @@ export default function SuppliersPage() {
           <Editor s={{ kind: "supplier", status: "active", tags: [], contacts: [] }} onDone={async () => { setAdding(false); await reload(); }} />
         </div>
       )}
-      {items === null ? <div>Loading…</div> : shown.map((s) => <Card key={s.id} s={s} reload={reload} activeTag={tag} setTag={setTag} />)}
+      {items === null ? <div>Loading…</div> : (
+        <>
+          {shown.filter((s) => s.kind !== "inspiration").map((s) => <Card key={s.id} s={s} reload={reload} activeTag={tag} setTag={setTag} />)}
+          {shown.some((s) => s.kind === "inspiration") && (
+            <>
+              <h3 style={{ marginTop: "24px" }}>💡 Inspiration</h3>
+              <div style={{ fontSize: "13px", color: "#7a8699", marginBottom: "8px" }}>Brands and pages we like for designs and ideas - not suppliers.</div>
+              {shown.filter((s) => s.kind === "inspiration").map((s) => <Card key={s.id} s={s} reload={reload} activeTag={tag} setTag={setTag} />)}
+            </>
+          )}
+        </>
+      )}
     </div>
   );
 }
