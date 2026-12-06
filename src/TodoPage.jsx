@@ -50,6 +50,15 @@ function Item({ it, reload }) {
           {open && (
             <div style={{ marginTop: "8px" }}>
               {it.detail && <div style={{ whiteSpace: "pre-wrap", fontSize: "14px", marginBottom: "8px" }}>{it.detail}</div>}
+              {(it.images || []).length > 0 && (
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(140px, 1fr))", gap: "8px", marginBottom: "8px" }}>
+                  {it.images.map((src) => (
+                    <a key={src} href={src} target="_blank" rel="noreferrer">
+                      <img src={src} alt="" loading="lazy" style={{ width: "100%", height: "120px", objectFit: "cover", borderRadius: "6px", display: "block" }} />
+                    </a>
+                  ))}
+                </div>
+              )}
               <textarea value={note} onChange={(e) => setNote(e.target.value)} placeholder="Notes…" rows={3} style={{ width: "100%", boxSizing: "border-box", fontSize: "14px", padding: "6px", borderRadius: "6px", border: "1px solid #ccd3df" }} />
               <div style={{ display: "flex", gap: "8px", marginTop: "6px", flexWrap: "wrap" }}>
                 <button style={small} disabled={busy} onClick={() => act({ note })}>Save note</button>
