@@ -144,6 +144,11 @@ export default function PareoResearchPage() {
                   <ul style={{ margin: "4px 0 10px", paddingLeft: 18, fontSize: 13, lineHeight: 1.45 }}>
                     {g.notes.map((n) => <li key={n}>{n}</li>)}
                   </ul>
+                  {(g.links || []).length > 0 && (
+                    <div style={{ fontSize: 13, margin: "0 0 10px" }}>
+                      {g.links.map((l) => <div key={l.url}>🔗 <a href={l.url} target="_blank" rel="noreferrer">{l.label}</a></div>)}
+                    </div>
+                  )}
                   <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(180px, 1fr))", gap: 10 }}>
                     {g.items.map((it) => (
                       <a key={it.image} href={it.image} target="_blank" rel="noreferrer" style={{ textDecoration: "none", color: "#333" }}>
