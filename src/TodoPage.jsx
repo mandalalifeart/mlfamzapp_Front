@@ -100,7 +100,10 @@ export default function TodoPage() {
     }
   };
 
-  const open = (items || []).filter((i) => i.status !== "done");
+  // Sections (per the user 2026-12-06): items whose area is "India trip" get their own section.
+  const isTrip = (i) => (i.area || "").toLowerCase().startsWith("india trip");
+  const trip = (items || []).filter((i) => i.status !== "done" && isTrip(i));
+  const open = (items || []).filter((i) => i.status !== "done" && !isTrip(i));
   const mine = open.filter((i) => i.created_by === "user");
   const claudes = open.filter((i) => i.created_by !== "user");
   const done = (items || []).filter((i) => i.status === "done").sort((a, b) => String(b.done_at).localeCompare(String(a.done_at)));
@@ -117,6 +120,13 @@ export default function TodoPage() {
       {!items && !error && <div>Loading…</div>}
       {items && (
         <>
+          {trip.length > 0 && (
+            <>
+              <div style={{ fontWeight: 700, margin: "6px 0" }}>✈️ India trip – Jaipur Jan · Delhi expo 17 Mar · back end of Apr 2027 ({trip.length})</div>
+              {trip.map((it) => <Item key={it.id} it={it} reload={load} />)}
+              <div style={{ height: "12px" }} />
+            </>
+          )}
           <div style={{ fontWeight: 700, margin: "6px 0" }}>👤 Added by me ({mine.length})</div>
           {mine.length ? mine.map((it) => <Item key={it.id} it={it} reload={load} />) : <div style={{ color: "#7a8699" }}>Nothing open 🎉</div>}
           <div style={{ fontWeight: 700, margin: "16px 0 6px" }}>🤖 Added by Claude ({claudes.length})</div>
