@@ -181,10 +181,16 @@ export default function PareoResearchPage() {
                   )}
                   <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(180px, 1fr))", gap: 10 }}>
                     {g.items.map((it) => (
-                      <a key={it.image} href={it.image} target="_blank" rel="noreferrer" style={{ textDecoration: "none", color: "#333" }}>
-                        <img src={it.image} alt={it.caption} loading="lazy" style={{ width: "100%", height: 150, objectFit: "cover", borderRadius: 6, background: "#eee", display: "block" }} />
-                        <div style={{ fontSize: 12, marginTop: 3 }}>{it.caption}</div>
-                      </a>
+                      <div key={it.image} style={{ position: "relative" }}>
+                        <a href={it.image} target="_blank" rel="noreferrer" style={{ textDecoration: "none", color: "#333" }}>
+                          <img src={it.image} alt={it.caption} loading="lazy" style={{ width: "100%", height: 150, objectFit: "cover", borderRadius: 6, background: "#eee", display: "block" }} />
+                          <div style={{ fontSize: 12, marginTop: 3 }}>{it.caption}</div>
+                        </a>
+                        <button title="Remove this image" onClick={async () => {
+                          if (!window.confirm(`Remove "${it.caption}" from this page?`)) return;
+                          try { await saveNote(`hide|${it.image}`, "1"); load(); } catch (e) { alert(e.message); }
+                        }} style={{ position: "absolute", top: 4, right: 4, width: 24, height: 24, padding: 0, borderRadius: "50%", border: "none", background: "rgba(0,0,0,.55)", color: "#fff", cursor: "pointer", fontSize: 14, lineHeight: "24px" }}>✕</button>
+                      </div>
                     ))}
                   </div>
                 </details>
@@ -194,11 +200,19 @@ export default function PareoResearchPage() {
 
           <div style={{ ...card, borderLeft: "5px solid #1e7b34" }}>
             <h3 style={{ marginTop: 0 }}>Conclusions</h3>
-            <ol style={{ margin: 0, paddingLeft: 20 }}>
-              {data.conclusions.map((c, i) => (
-                <li key={i} style={{ marginBottom: 8, fontSize: 14, lineHeight: 1.45 }}>{c}</li>
-              ))}
-            </ol>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))", gap: 10 }}>
+              {data.conclusions.map((c, i) =>
+                typeof c === "string" ? (
+                  <div key={i} style={{ fontSize: 14, lineHeight: 1.45 }}>{i + 1}. {c}</div>
+                ) : (
+                  <div key={i} style={{ border: "1px solid #e3e8f0", borderRadius: 8, padding: "10px 12px", background: "#fff" }}>
+                    <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 4 }}>{c.icon} {c.title}</div>
+                    {c.detail && <div style={{ fontSize: 13, color: "#444", lineHeight: 1.45, marginBottom: 6 }}>{c.detail}</div>}
+                    {c.action && <div style={{ fontSize: 13, background: "#eef7ef", color: "#1e5b2e", borderRadius: 6, padding: "4px 8px" }}>👉 {c.action}</div>}
+                  </div>
+                )
+              )}
+            </div>
           </div>
 
           <div style={card}>
