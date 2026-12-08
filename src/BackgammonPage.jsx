@@ -64,6 +64,7 @@ const GROUPS = [
     title: "🔺 Triangle (point) studies",
     note: "Your triangle shape filled with Iznik elements (saz flower, tulips, rosettes, blue stems) – for the patterned points.",
     items: [
+      ["triangle_iznik_D.png", "Triangle D – fewer, bigger flowers, big saz at the bottom, clear of the border"],
       ["triangle_iznik_B.png", "Triangle B – intertwining stems, tulips + rosettes"],
       ["triangle_iznik_A.png", "Triangle A – tulip spray"],
       ["triangle_iznik_A.jpg", "First try A (too wide)"],
