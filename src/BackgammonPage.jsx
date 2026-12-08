@@ -61,11 +61,23 @@ const GROUPS = [
     ]),
   },
   {
+    title: "🔺 Triangle (point) studies",
+    note: "Your triangle shape filled with Iznik elements (saz flower, tulips, rosettes, blue stems) – for the patterned points.",
+    items: [
+      ["triangle_iznik_B.png", "Triangle B – intertwining stems, tulips + rosettes"],
+      ["triangle_iznik_A.png", "Triangle A – tulip spray"],
+      ["triangle_iznik_A.jpg", "First try A (too wide)"],
+      ["triangle_iznik_B.jpg", "First try B (too wide)"],
+    ],
+  },
+  {
     title: "💡 Inspiration you sent",
     note: "Reference images only - our designs are original, never copy them 1:1 (some are stock images).",
     items: [
       ["inspiration/liked_board.jpg", "Board you liked (base for the 'mandala in each half')"],
       ["inspiration/mandala_marked.jpg", "Mandala - your marked parts"],
+      ["inspiration/triangle_shape.jpg", "Your triangle shape"],
+      ["inspiration/iznik_spray_elements.jpg", "Iznik elements for the triangle"],
       ...[1, 2, 3, 4, 5, 6, 7].map((n) => [`inspiration/iznik_${n}.jpg`, `Ottoman Iznik ${n} → design D${n + 1}`]),
       ...[1, 2, 3, 4, 5, 6, 7].map((n) => [`inspiration/mughal_${n}.jpg`, `Mughal / Rajasthani ${n} → design D${n + 8}`]),
     ],
