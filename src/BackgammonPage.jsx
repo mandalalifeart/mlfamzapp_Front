@@ -1,10 +1,14 @@
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import ImageScrollViewer from "./ImageScrollViewer";
 import { Link } from "react-router-dom";
 
 // Travel backgammon (per the user 2026-12-08: "create a page for backgammon and upload all images there").
 // Static page: designs, sketches, block artwork and the product notes. Images live in
 // public/research/backgammon/ (+ 2 older ones in public/research/).
 const B = "/research/backgammon/";
+const LOCAL_API_BASE = "https://amzapi.mandalalifeart.com";
+const KEY = import.meta.env.VITE_PROPOSAL_KEY || "";
+const PAGE = "backgammon";
 
 const SPECS = [
   "Roll-up board 46 x 30 cm (18 x 12\"), quilted hand block-printed cotton, 2 cm printed border + striped piping, 2 cm centre bar (folds there).",
@@ -103,7 +107,31 @@ const fitStyle = (f) => (f.startsWith("inspiration/") ? "contain" : "cover");
 const card = { textAlign: "left", background: "#fff", border: "1px solid #ddd", borderRadius: 8, padding: 16, marginBottom: 16 };
 
 export default function BackgammonPage() {
-  const [big, setBig] = useState(null);
+  const [hidden, setHidden] = useState({});
+  const [view, setView] = useState(null);  // index into allImages
+  useEffect(() => {
+    fetch(`${LOCAL_API_BASE}/GetPageNotes?page=${PAGE}`).then((r) => r.json()).then((d) => {
+      const h = {};
+      Object.keys(d.notes || {}).forEach((k) => { if (k.startsWith("hide|")) h[k.slice(5)] = true; });
+      setHidden(h);
+    }).catch(() => {});
+  }, []);
+  const remove = async (f, cap) => {
+    if (!window.confirm(`Remove "${cap}" from this page?`)) return;
+    try {
+      const r = await fetch(`${LOCAL_API_BASE}/SetPageNote?key=${encodeURIComponent(KEY)}`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ page: PAGE, noteKey: `hide|${f}`, text: "1" }),
+      });
+      const j = await r.json();
+      if (j.error) throw new Error(j.error);
+      setHidden((h) => ({ ...h, [f]: true }));
+    } catch (e) { alert(e.message); }
+  };
+  const groups = GROUPS.map((g) => ({ ...g, items: g.items.filter(([f]) => !hidden[f]) }));
+  const allImages = groups.flatMap((g) => g.items.map(([f, cap]) => ({ src: src(f), caption: cap })));
+  const indexOf = (f) => allImages.findIndex((x) => x.src === src(f));
+  const close = useCallback(() => setView(null), []);
   return (
     <div style={{ maxWidth: 1200, margin: "0 auto", padding: 12, fontFamily: "Arial, sans-serif", textAlign: "left" }}>
       <h2 style={{ marginBottom: 4 }}>🎲 Travel backgammon – designs</h2>
@@ -116,7 +144,7 @@ export default function BackgammonPage() {
           {SPECS.map((s) => <li key={s}>{s}</li>)}
         </ul>
       </div>
-      {GROUPS.map((g) => (
+      {groups.filter((g) => g.items.length || g.files).map((g) => (
         <div key={g.title} style={card}>
           <h3 style={{ marginTop: 0, marginBottom: 4 }}>{g.title}</h3>
           {g.note && <div style={{ fontSize: 13, color: "#555", marginBottom: 8 }}>{g.note}</div>}
@@ -127,19 +155,18 @@ export default function BackgammonPage() {
           )}
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))", gap: 10 }}>
             {g.items.map(([f, cap]) => (
-              <div key={f} onClick={() => setBig(src(f))} style={{ cursor: "zoom-in" }}>
-                <img src={src(f)} alt={cap} loading="lazy" style={{ width: "100%", height: 180, objectFit: fitStyle(f), borderRadius: 6, background: "#eee", display: "block" }} />
+              <div key={f} style={{ position: "relative" }}>
+                <img src={src(f)} alt={cap} loading="lazy" onClick={() => setView(indexOf(f))}
+                  style={{ width: "100%", height: 180, objectFit: fitStyle(f), borderRadius: 6, background: "#eee", display: "block", cursor: "zoom-in" }} />
                 <div style={{ fontSize: 12, marginTop: 3 }}>{cap}</div>
+                <button title="Remove this image" onClick={() => remove(f, cap)}
+                  style={{ position: "absolute", top: 4, right: 4, width: 26, height: 26, padding: 0, borderRadius: "50%", border: "none", background: "rgba(0,0,0,.55)", color: "#fff", cursor: "pointer", fontSize: 14, lineHeight: "26px" }}>✕</button>
               </div>
             ))}
           </div>
         </div>
       ))}
-      {big && (
-        <div onClick={() => setBig(null)} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,.85)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1000, cursor: "zoom-out", padding: 12 }}>
-          <img src={big} alt="" style={{ maxWidth: "100%", maxHeight: "100%", borderRadius: 6 }} />
-        </div>
-      )}
+      {view !== null && view >= 0 && <ImageScrollViewer images={allImages} start={view} onClose={close} />}
     </div>
   );
 }

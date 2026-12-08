@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import ImageScrollViewer from "./ImageScrollViewer";
 import { Link } from "react-router-dom";
 
 // Pareo product research - trends 2027 (2026-12-02, per the user): suggested
@@ -97,6 +98,8 @@ export default function PareoResearchPage() {
   const [error, setError] = useState("");
   const [filter, setFilter] = useState("all");
   const [hideEol, setHideEol] = useState(true);
+  const [view, setView] = useState(null);
+  const closeView = useCallback(() => setView(null), []);
 
   const load = () =>
     fetch(`${API_BASE}/GetPareoResearch?t=${Date.now()}`, { cache: "no-store" })
@@ -104,6 +107,16 @@ export default function PareoResearchPage() {
       .then((j) => (j.error ? setError(j.error) : setData(j)))
       .catch((e) => setError(e.message));
   useEffect(() => { load(); }, []);
+  // every design image (bag table + groups) in page order, for the scroll viewer
+  const allImages = useMemo(() => (data?.designs || []).flatMap((g) => [
+    ...((g.table?.images || []).map((im, ri) => im && { src: im, caption: g.table.rows[ri]?.[1] || "" }).filter(Boolean)),
+    ...(g.items || []).map((it) => ({ src: it.image, caption: it.caption })),
+  ]), [data]);
+  const openView = (srcUrl) => setView(Math.max(0, allImages.findIndex((x) => x.src === srcUrl)));
+  const hideImage = async (img, cap) => {
+    if (!window.confirm(`Remove "${cap}" from this page?`)) return;
+    try { await saveNote(`hide|${img}`, "1"); load(); } catch (e) { alert(e.message); }
+  };
 
   const models = useMemo(() => {
     let m = data?.models || [];
@@ -157,9 +170,12 @@ export default function PareoResearchPage() {
                               {g.table.images && (
                                 <td style={{ padding: "6px 8px", borderBottom: "1px solid #e8ebf1", verticalAlign: "top" }}>
                                   {g.table.images[ri] && (
-                                    <a href={g.table.images[ri]} target="_blank" rel="noreferrer">
-                                      <img src={g.table.images[ri]} alt={r[1]} loading="lazy" style={{ width: 110, height: 82, objectFit: "cover", borderRadius: 6, display: "block" }} />
-                                    </a>
+                                    <div style={{ position: "relative", width: 110 }}>
+                                      <img src={g.table.images[ri]} alt={r[1]} loading="lazy" onClick={() => openView(g.table.images[ri])}
+                                        style={{ width: 110, height: 82, objectFit: "cover", borderRadius: 6, display: "block", cursor: "zoom-in" }} />
+                                      <button title="Remove this image" onClick={() => hideImage(g.table.images[ri], r[1])}
+                                        style={{ position: "absolute", top: 2, right: 2, width: 20, height: 20, padding: 0, borderRadius: "50%", border: "none", background: "rgba(0,0,0,.55)", color: "#fff", cursor: "pointer", fontSize: 12, lineHeight: "20px" }}>✕</button>
+                                    </div>
                                   )}
                                 </td>
                               )}
@@ -194,14 +210,10 @@ export default function PareoResearchPage() {
                   <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(180px, 1fr))", gap: 10 }}>
                     {g.items.map((it) => (
                       <div key={it.image} style={{ position: "relative" }}>
-                        <a href={it.image} target="_blank" rel="noreferrer" style={{ textDecoration: "none", color: "#333" }}>
-                          <img src={it.image} alt={it.caption} loading="lazy" style={{ width: "100%", height: 150, objectFit: "cover", borderRadius: 6, background: "#eee", display: "block" }} />
-                          <div style={{ fontSize: 12, marginTop: 3 }}>{it.caption}</div>
-                        </a>
-                        <button title="Remove this image" onClick={async () => {
-                          if (!window.confirm(`Remove "${it.caption}" from this page?`)) return;
-                          try { await saveNote(`hide|${it.image}`, "1"); load(); } catch (e) { alert(e.message); }
-                        }} style={{ position: "absolute", top: 4, right: 4, width: 24, height: 24, padding: 0, borderRadius: "50%", border: "none", background: "rgba(0,0,0,.55)", color: "#fff", cursor: "pointer", fontSize: 14, lineHeight: "24px" }}>✕</button>
+                        <img src={it.image} alt={it.caption} loading="lazy" onClick={() => openView(it.image)}
+                          style={{ width: "100%", height: 150, objectFit: "cover", borderRadius: 6, background: "#eee", display: "block", cursor: "zoom-in" }} />
+                        <div style={{ fontSize: 12, marginTop: 3 }}>{it.caption}</div>
+                        <button title="Remove this image" onClick={() => hideImage(it.image, it.caption)} style={{ position: "absolute", top: 4, right: 4, width: 24, height: 24, padding: 0, borderRadius: "50%", border: "none", background: "rgba(0,0,0,.55)", color: "#fff", cursor: "pointer", fontSize: 14, lineHeight: "24px" }}>✕</button>
                       </div>
                     ))}
                   </div>
@@ -386,6 +398,7 @@ export default function PareoResearchPage() {
           </div>
         </>
       )}
+      {view !== null && <ImageScrollViewer images={allImages} start={view} onClose={closeView} />}
     </div>
   );
 }
