@@ -1,0 +1,134 @@
+import { useState } from "react";
+import { Link } from "react-router-dom";
+
+// Travel backgammon (per the user 2026-12-08: "create a page for backgammon and upload all images there").
+// Static page: designs, sketches, block artwork and the product notes. Images live in
+// public/research/backgammon/ (+ 2 older ones in public/research/).
+const B = "/research/backgammon/";
+
+const SPECS = [
+  "Roll-up board 46 x 30 cm (18 x 12\"), quilted hand block-printed cotton, 2 cm printed border + striped piping, 2 cm centre bar (folds there).",
+  "24 points: base 3.33 cm, height 10.5 cm, 5 cm gap in the middle; alternating plain (thin outline) / filled with a block-print motif.",
+  "Rule from 8 Dec 2026: the playing field stays EMPTY – design only the triangles and the border.",
+  "Magnetic: flexible magnetic-receptive sheet, 2 pcs 20 x 26 cm under the halves (PVC-sealed), checkers Ø 25 mm with a 10x2 mm magnet; no batting on top of the sheet.",
+  "Set: 30 checkers, 2 dice 12 mm, drawstring pouch 18 x 22 cm, 2 ties 2 x 50 cm; packed ~32 x 9 x 9 cm, ~700-800 g.",
+  "Market: roll-ups sell under $30, hard/magnetic sets ~$40-48 (WE Games magnetic $47.99) → magnetic roll-up target ~$39.99.",
+];
+
+const GROUPS = [
+  {
+    title: "⭐ Design 1 – chosen",
+    note: "Indigo + antique gold, star-lattice triangles, a 12-point star mandala in each half (made before the empty-field rule).",
+    items: [
+      ["design1_board.jpg", "Design 1 – board"],
+      ["design1_mandala.jpg", "Design 1 – mandala (clear)"],
+      ["mandala_block_sheet.png", "Mandala block artwork sheet"],
+    ],
+    files: [
+      ["design1_sizes_sketch.pdf", "📐 Sizes sketch (PDF)"],
+      ["design1_mandala_block_sheet.pdf", "🪵 Mandala block sheet (PDF)"],
+      ["design1_mandala_block_9cm_600dpi.png", "🪵 Mandala block artwork 9 cm, 600 dpi (PNG)"],
+    ],
+  },
+  {
+    title: "🌷 Designs 9-15 – Mughal / Rajasthani, empty field",
+    note: "Only triangles + border designed (the current direction).",
+    items: [
+      ["design9_board.jpg", "D9 – saffron/coral rosettes on navy"],
+      ["design10_board.jpg", "D10 – green stems + rust flowers on ivory"],
+      ["design11_board.jpg", "D11 – pink Mughal flowers + sage on navy"],
+      ["design12_board.jpg", "D12 – orange/green plants on beige"],
+      ["design13_board.jpg", "D13 – tree-of-life, mustard/green on cream"],
+      ["design14_board.jpg", "D14 – red carnation fresco on cream (Jaipur)"],
+      ["design15_board.jpg", "D15 – gold lilies on navy"],
+    ],
+  },
+  {
+    title: "🕌 Designs 2-8 – Ottoman Iznik",
+    note: "Without the centre medallion (first) and with it.",
+    items: [2, 3, 4, 5, 6, 7, 8].flatMap((n) => [
+      [`design${n}_board_nomandala.jpg`, `D${n} – empty field`],
+      [`design${n}_board.jpg`, `D${n} – with medallion`],
+    ]),
+  },
+  {
+    title: "📐 Sketches with sizes",
+    items: [
+      ["backgammon_sketch_v2.png", "Sketch v2 – rosette in each half"],
+      ["backgammon_sketch.png", "Sketch v1 – one centre mandala"],
+    ],
+    files: [
+      ["backgammon_sketch_v2.pdf", "Sketch v2 (PDF)"],
+      ["backgammon_sketch.pdf", "Sketch v1 (PDF)"],
+    ],
+  },
+  {
+    title: "🔸 Mandala studies",
+    items: [
+      ["mandala_clear_2.jpg", "Clear redraw (chosen)"],
+      ["mandala_clear_1.jpg", "Clear redraw – alt"],
+      ["mandala_block_A.jpg", "Block version A – buti flowers"],
+      ["mandala_block_B.jpg", "Block version B – dabu dots"],
+      ["mandala_block_C.jpg", "Block version C – two-tone"],
+    ],
+  },
+  {
+    title: "🧪 Earlier mockups",
+    items: [
+      ["bg_mock_two_mandala_2.jpg", "Mandala in each half – small"],
+      ["bg_mock_two_mandala_1.jpg", "Mandala in each half – big"],
+      ["bg_mock_v2_1.jpg", "From sketch v2 – gold border"],
+      ["bg_mock_v2_2.jpg", "From sketch v2 – lattice border"],
+      ["bg_mock_1.jpg", "First try 1"],
+      ["bg_mock_2.jpg", "First try 2 – one big mandala"],
+      ["bg_mock_3.jpg", "First try 3 – rolled"],
+      ["/research/bg_rollup_blockprint.png", "Idea – block-print roll-up"],
+      ["/research/bg_wood_mandala.png", "Idea – wooden board"],
+    ],
+  },
+];
+
+const src = (f) => (f.startsWith("/") ? f : B + f);
+const card = { textAlign: "left", background: "#fff", border: "1px solid #ddd", borderRadius: 8, padding: 16, marginBottom: 16 };
+
+export default function BackgammonPage() {
+  const [big, setBig] = useState(null);
+  return (
+    <div style={{ maxWidth: 1200, margin: "0 auto", padding: 12, fontFamily: "Arial, sans-serif", textAlign: "left" }}>
+      <h2 style={{ marginBottom: 4 }}>🎲 Travel backgammon – designs</h2>
+      <div style={{ fontSize: 13, color: "#666", marginBottom: 12 }}>
+        Magnetic roll-up board in hand block-printed cotton · <Link to="/product-research">Product research →</Link>
+      </div>
+      <div style={card}>
+        <h3 style={{ marginTop: 0 }}>Spec & notes</h3>
+        <ul style={{ margin: 0, paddingLeft: 18, fontSize: 14, lineHeight: 1.5 }}>
+          {SPECS.map((s) => <li key={s}>{s}</li>)}
+        </ul>
+      </div>
+      {GROUPS.map((g) => (
+        <div key={g.title} style={card}>
+          <h3 style={{ marginTop: 0, marginBottom: 4 }}>{g.title}</h3>
+          {g.note && <div style={{ fontSize: 13, color: "#555", marginBottom: 8 }}>{g.note}</div>}
+          {g.files && (
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 12, marginBottom: 10, fontSize: 14 }}>
+              {g.files.map(([f, l]) => <a key={f} href={src(f)} target="_blank" rel="noreferrer">{l}</a>)}
+            </div>
+          )}
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))", gap: 10 }}>
+            {g.items.map(([f, cap]) => (
+              <div key={f} onClick={() => setBig(src(f))} style={{ cursor: "zoom-in" }}>
+                <img src={src(f)} alt={cap} loading="lazy" style={{ width: "100%", height: 180, objectFit: "cover", borderRadius: 6, background: "#eee", display: "block" }} />
+                <div style={{ fontSize: 12, marginTop: 3 }}>{cap}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      ))}
+      {big && (
+        <div onClick={() => setBig(null)} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,.85)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1000, cursor: "zoom-out", padding: 12 }}>
+          <img src={big} alt="" style={{ maxWidth: "100%", maxHeight: "100%", borderRadius: 6 }} />
+        </div>
+      )}
+    </div>
+  );
+}
