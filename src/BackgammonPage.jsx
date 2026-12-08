@@ -52,6 +52,16 @@ const GROUPS = [
     ]),
   },
   {
+    title: "💡 Inspiration you sent",
+    note: "Reference images only - our designs are original, never copy them 1:1 (some are stock images).",
+    items: [
+      ["inspiration/liked_board.jpg", "Board you liked (base for the 'mandala in each half')"],
+      ["inspiration/mandala_marked.jpg", "Mandala - your marked parts"],
+      ...[1, 2, 3, 4, 5, 6, 7].map((n) => [`inspiration/iznik_${n}.jpg`, `Ottoman Iznik ${n} → design D${n + 1}`]),
+      ...[1, 2, 3, 4, 5, 6, 7].map((n) => [`inspiration/mughal_${n}.jpg`, `Mughal / Rajasthani ${n} → design D${n + 8}`]),
+    ],
+  },
+  {
     title: "📐 Sketches with sizes",
     items: [
       ["backgammon_sketch_v2.png", "Sketch v2 – rosette in each half"],
@@ -89,6 +99,7 @@ const GROUPS = [
 ];
 
 const src = (f) => (f.startsWith("/") ? f : B + f);
+const fitStyle = (f) => (f.startsWith("inspiration/") ? "contain" : "cover");
 const card = { textAlign: "left", background: "#fff", border: "1px solid #ddd", borderRadius: 8, padding: 16, marginBottom: 16 };
 
 export default function BackgammonPage() {
@@ -117,7 +128,7 @@ export default function BackgammonPage() {
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))", gap: 10 }}>
             {g.items.map(([f, cap]) => (
               <div key={f} onClick={() => setBig(src(f))} style={{ cursor: "zoom-in" }}>
-                <img src={src(f)} alt={cap} loading="lazy" style={{ width: "100%", height: 180, objectFit: "cover", borderRadius: 6, background: "#eee", display: "block" }} />
+                <img src={src(f)} alt={cap} loading="lazy" style={{ width: "100%", height: 180, objectFit: fitStyle(f), borderRadius: 6, background: "#eee", display: "block" }} />
                 <div style={{ fontSize: 12, marginTop: 3 }}>{cap}</div>
               </div>
             ))}
