@@ -19,6 +19,11 @@ const SPECS = [
   "Market: roll-ups sell under $30, hard/magnetic sets ~$40-48 (WE Games magnetic $47.99) → magnetic roll-up target ~$39.99.",
 ];
 
+// Prompts for Gemini print generation (per the user 2026-12-08)
+const PROMPTS = [
+  "Ancient wall painting of floral pattern in city palace at jaipur india historical indian art of textured background",
+];
+
 const GROUPS = [
   {
     title: "⭐ Design 1 – chosen",
@@ -143,6 +148,15 @@ export default function BackgammonPage() {
         <ul style={{ margin: 0, paddingLeft: 18, fontSize: 14, lineHeight: 1.5 }}>
           {SPECS.map((s) => <li key={s}>{s}</li>)}
         </ul>
+      </div>
+      <div style={card}>
+        <h3 style={{ marginTop: 0 }}>✍️ Gemini prompts for prints</h3>
+        {PROMPTS.map((t) => (
+          <div key={t} style={{ display: "flex", gap: 8, alignItems: "flex-start", marginBottom: 6 }}>
+            <code style={{ flex: 1, background: "#f4f6fa", padding: "6px 8px", borderRadius: 6, fontSize: 13, whiteSpace: "pre-wrap" }}>{t}</code>
+            <button onClick={() => navigator.clipboard?.writeText(t)} style={{ fontSize: 12, padding: "4px 8px", cursor: "pointer" }}>Copy</button>
+          </div>
+        ))}
       </div>
       {groups.filter((g) => g.items.length || g.files).map((g) => (
         <div key={g.title} style={card}>
