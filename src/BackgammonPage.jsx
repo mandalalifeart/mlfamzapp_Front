@@ -40,6 +40,13 @@ const GROUPS = [
     ],
   },
   {
+    title: "🆕 Your designs",
+    note: "Boards you made / sent.",
+    items: [
+      ["user_design_navy_tulip_mandala.jpg", "Navy + gold: lattice triangles alternating with Iznik tulip/carnation triangles, a coloured mandala in each half, velvet pouch with tassels (9 Dec)"],
+    ],
+  },
+  {
     title: "🌷 Designs 9-15 – Mughal / Rajasthani, empty field",
     note: "Only triangles + border designed (the current direction).",
     items: [
