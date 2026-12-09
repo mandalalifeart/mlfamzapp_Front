@@ -43,11 +43,16 @@ const GROUPS = [
     title: "🆕 Your designs",
     note: "Boards you made / sent.",
     files: [
+      ["backgammon_navy_tulip_turkish_border.svg", "✏️ NEW Turkish border – layered SVG for Illustrator"],
+      ["backgammon_navy_tulip_turkish_border_300dpi.png", "🖼 NEW Turkish border – 300 dpi PNG"],
+      ["backgammon_navy_tulip_turkish_border_strip.png", "Border strip tile"],
+      ["backgammon_navy_tulip_turkish_border_corner.png", "Border corner rosette"],
       ["backgammon_navy_tulip.svg", "✏️ Print artwork – layered SVG for Illustrator (460 x 300 mm)"],
       ["backgammon_navy_tulip_300dpi.png", "🖼 Print artwork – 300 dpi PNG for Photoshop"],
       ["backgammon_navy_tulip_motif.png", "🌷 Tulip motif alone (transparent PNG)"],
     ],
     items: [
+      ["backgammon_navy_tulip_turkish_border_300dpi.png", "Print artwork with the new Turkish border (tulip + carnation vine, rosette corners)"],
       ["backgammon_navy_tulip_300dpi.png", "Print artwork (from your design) – flat, exact sizes"],
       ["user_design_navy_tulip_plain.jpg", "Navy + gold, empty field: Iznik tulip/carnation triangles alternating with plain gold-outline triangles, velvet pouch (9 Dec)"],
       ["user_design_navy_tulip_mandala.jpg", "Navy + gold: lattice triangles alternating with Iznik tulip/carnation triangles, a coloured mandala in each half, velvet pouch with tassels (9 Dec)"],
