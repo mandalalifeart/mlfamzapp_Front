@@ -75,6 +75,11 @@ export default function NavBar() {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
   const { pathname } = useLocation();
+  // Collapsible groups (per the user 2026-12-09: "too much items, hide in sub menus"):
+  // only the group of the current page starts open; click a group title to open/close it.
+  const currentGroup = MENU.find((g) => g.items.some(([, to]) => to !== "/" && to === pathname))?.label;
+  const [openGroup, setOpenGroup] = useState(currentGroup || null);
+  useEffect(() => { if (open) setOpenGroup(currentGroup || null); }, [open, currentGroup]);
 
   useEffect(() => setOpen(false), [pathname]);
   useEffect(() => {
@@ -118,24 +123,37 @@ export default function NavBar() {
           <Link to="/" style={{ display: "block", padding: "7px 10px", fontWeight: 700, color: "#1f2d45", textDecoration: "none", borderRadius: "6px", background: pathname === "/" ? "#eef3fb" : undefined }}>
             🏠 Home
           </Link>
-          {MENU.map((g) => (
-            <div key={g.label} style={{ marginTop: "6px" }}>
-              <div style={{ padding: "4px 10px", fontSize: "12px", fontWeight: 700, color: "#6b7a90", textTransform: "uppercase" }}>{g.label}</div>
-              {g.items.filter(([, to]) => to !== "/").map(([label, to]) => (
-                <Link
-                  key={to + label}
-                  to={to}
+          {MENU.map((g) => {
+            const isOpen = openGroup === g.label;
+            return (
+              <div key={g.label} style={{ marginTop: "2px" }}>
+                <button
+                  onClick={() => setOpenGroup(isOpen ? null : g.label)}
                   style={{
-                    display: "block", padding: "6px 10px 6px 22px", borderRadius: "6px", textDecoration: "none", fontSize: "14px",
-                    color: pathname === to ? "#1f5fbf" : "#222", fontWeight: pathname === to ? 700 : 400,
-                    background: pathname === to ? "#eef3fb" : undefined,
+                    display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%", margin: 0,
+                    padding: "8px 10px", border: "none", borderRadius: "6px", cursor: "pointer", textAlign: "left",
+                    background: isOpen ? "#f3f6fb" : "transparent", color: "#1f2d45", fontSize: "15px", fontWeight: 700,
                   }}
                 >
-                  {label}
-                </Link>
-              ))}
-            </div>
-          ))}
+                  <span>{g.label}</span>
+                  <span style={{ fontSize: "12px", color: "#6b7a90" }}>{isOpen ? "▾" : "▸"}</span>
+                </button>
+                {isOpen && g.items.filter(([, to]) => to !== "/").map(([label, to]) => (
+                  <Link
+                    key={to + label}
+                    to={to}
+                    style={{
+                      display: "block", padding: "6px 10px 6px 26px", borderRadius: "6px", textDecoration: "none", fontSize: "14px",
+                      color: pathname === to ? "#1f5fbf" : "#222", fontWeight: pathname === to ? 700 : 400,
+                      background: pathname === to ? "#eef3fb" : undefined,
+                    }}
+                  >
+                    {label}
+                  </Link>
+                ))}
+              </div>
+            );
+          })}
         </div>
       )}
       <button
