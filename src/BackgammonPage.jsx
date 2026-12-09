@@ -53,6 +53,8 @@ const GROUPS = [
       ["backgammon_navy_tulip_motif.png", "🌷 Tulip motif alone (transparent PNG)"],
     ],
     items: [
+      ["user_ivory_mughal_no_arch.jpg", "Ivory Mughal – arches removed, top row blue/beige, bottom row blue/yellow (9 Dec)"],
+      ["user_ivory_mughal_arch.jpg", "Ivory Mughal – original with arch + vase"],
       ["user_ivory_turquoise_tulip.jpg", "Ivory + turquoise Iznik tulips, tulip vine bar + border, quilted ivory pouch (9 Dec)"],
       ["user_jaipur_palace_ivory.jpg", "Jaipur City Palace – ivory field version (9 Dec)"],
       ["user_jaipur_palace_navy.jpg", "⭐ Jaipur City Palace – navy, ivory + indigo triangles, floral bar, red floral border (9 Dec)"],
