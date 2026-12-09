@@ -53,6 +53,8 @@ const GROUPS = [
       ["backgammon_navy_tulip_motif.png", "🌷 Tulip motif alone (transparent PNG)"],
     ],
     items: [
+      ["user_ivory_turquoise_tulip.jpg", "Ivory + turquoise Iznik tulips, tulip vine bar + border, quilted ivory pouch (9 Dec)"],
+      ["user_jaipur_palace_ivory.jpg", "Jaipur City Palace – ivory field version (9 Dec)"],
       ["user_jaipur_palace_navy.jpg", "⭐ Jaipur City Palace – navy, ivory + indigo triangles, floral bar, red floral border (9 Dec)"],
       ["user_jaipur_palace_colorways_6_10.jpg", "Jaipur City Palace collection – colourways 6–10 (turquoise, emerald, crimson, pistachio, amber)"],
       ["user_mihrab_vase_terracotta.jpg", "Mihrab vase in each half – terracotta"],
