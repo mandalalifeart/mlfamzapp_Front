@@ -54,6 +54,12 @@ const GROUPS = [
     ],
     items: [
       ["user_jaipur_palace_navy.jpg", "⭐ Jaipur City Palace – navy, ivory + indigo triangles, floral bar, red floral border (9 Dec)"],
+      ["user_jaipur_palace_colorways_6_10.jpg", "Jaipur City Palace collection – colourways 6–10 (turquoise, emerald, crimson, pistachio, amber)"],
+      ["user_mihrab_vase_terracotta.jpg", "Mihrab vase in each half – terracotta"],
+      ["user_mihrab_vase_rose.jpg", "Mihrab vase in each half – rose"],
+      ["user_mihrab_vase_sage.jpg", "Mihrab vase in each half – sage"],
+      ["user_mihrab_vase_saffron.jpg", "Mihrab vase in each half – saffron + cobalt"],
+      ["user_mihrab_vase_ivory.jpg", "Mihrab vase in each half – ivory"],
       ["user_jaipur_palace_5_colorways.jpg", "Jaipur City Palace collection – 5 colourways (terracotta, rose, sage, saffron, ivory)"],
       ["navy_tulip_turkish_border_v2.jpg", "Navy tulip board – Turkish border v2: big tulip + carnation, 2.8 cm border"],
       ["navy_tulip_turkish_border_v1.jpg", "Navy tulip board – Turkish border v1 (too small)"],
