@@ -157,18 +157,34 @@ const GROUPS = [
 
 const src = (f) => (f.startsWith("/") ? f : B + f);
 const fitStyle = (f) => (f.startsWith("inspiration/") ? "contain" : "cover");
+const mini = { fontSize: 11, padding: "2px 6px", borderRadius: 5, border: "1px solid #ccd3df", background: "#fff", cursor: "pointer", margin: 0, width: "auto", color: "#1f2d45" };
 const card = { textAlign: "left", background: "#fff", border: "1px solid #ddd", borderRadius: 8, padding: 16, marginBottom: 16 };
 
 export default function BackgammonPage() {
   const [hidden, setHidden] = useState({});
+  const [place, setPlace] = useState({});   // file -> "chosen" | "earlier" (per the user 2026-12-09)
   const [view, setView] = useState(null);  // index into allImages
   useEffect(() => {
     fetch(`${LOCAL_API_BASE}/GetPageNotes?page=${PAGE}`).then((r) => r.json()).then((d) => {
-      const h = {};
-      Object.keys(d.notes || {}).forEach((k) => { if (k.startsWith("hide|")) h[k.slice(5)] = true; });
-      setHidden(h);
+      const h = {}, pl = {};
+      Object.entries(d.notes || {}).forEach(([k, v]) => {
+        if (k.startsWith("hide|")) h[k.slice(5)] = true;
+        if (k.startsWith("move|") && v?.text) pl[k.slice(5)] = v.text;
+      });
+      setHidden(h); setPlace(pl);
     }).catch(() => {});
   }, []);
+  const moveTo = async (f, where) => {
+    try {
+      const r = await fetch(`${LOCAL_API_BASE}/SetPageNote?key=${encodeURIComponent(KEY)}`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ page: PAGE, noteKey: `move|${f}`, text: where || "" }),
+      });
+      const j = await r.json();
+      if (j.error) throw new Error(j.error);
+      setPlace((pl) => ({ ...pl, [f]: where || undefined }));
+    } catch (e) { alert(e.message); }
+  };
   const remove = async (f, cap) => {
     if (!window.confirm(`Remove "${cap}" from this page?`)) return;
     try {
@@ -181,7 +197,18 @@ export default function BackgammonPage() {
       setHidden((h) => ({ ...h, [f]: true }));
     } catch (e) { alert(e.message); }
   };
-  const groups = GROUPS.map((g) => ({ ...g, items: g.items.filter(([f]) => !hidden[f]) }));
+  const EARLIER = "🧪 Earlier mockups";
+  const all = GROUPS.flatMap((g) => g.items.map((it) => [g.title, it]));
+  const seen = new Set();
+  const uniq = all.filter(([, [f]]) => !hidden[f] && !seen.has(f) && seen.add(f));
+  const chosen = { title: "⭐ Chosen", note: "Designs you moved here with ⭐.", items: uniq.filter(([, [f]]) => place[f] === "chosen").map(([, it]) => it) };
+  const groups = [chosen, ...GROUPS.map((g) => ({
+    ...g,
+    items: [
+      ...uniq.filter(([t, [f]]) => t === g.title && !place[f]).map(([, it]) => it),
+      ...(g.title === EARLIER ? uniq.filter(([, [f]]) => place[f] === "earlier").map(([, it]) => it) : []),
+    ],
+  }))];
   const allImages = groups.flatMap((g) => g.items.map(([f, cap]) => ({ src: src(f), caption: cap })));
   const indexOf = (f) => allImages.findIndex((x) => x.src === src(f));
   const close = useCallback(() => setView(null), []);
@@ -221,6 +248,11 @@ export default function BackgammonPage() {
                 <img src={src(f)} alt={cap} loading="lazy" onClick={() => setView(indexOf(f))}
                   style={{ width: "100%", height: 180, objectFit: fitStyle(f), borderRadius: 6, background: "#eee", display: "block", cursor: "zoom-in" }} />
                 <div style={{ fontSize: 12, marginTop: 3 }}>{cap}</div>
+                <div style={{ display: "flex", gap: 6, marginTop: 3 }}>
+                  {place[f] !== "chosen" && <button onClick={() => moveTo(f, "chosen")} style={mini}>⭐ Move to chosen</button>}
+                  {place[f] !== "earlier" && g.title !== EARLIER && <button onClick={() => moveTo(f, "earlier")} style={mini}>↓ Move to earlier</button>}
+                  {place[f] && <button onClick={() => moveTo(f, "")} style={mini}>↩ Back</button>}
+                </div>
                 <button title="Remove this image" onClick={() => remove(f, cap)}
                   style={{ position: "absolute", top: 4, right: 4, width: 26, height: 26, padding: 0, borderRadius: "50%", border: "none", background: "rgba(0,0,0,.55)", color: "#fff", cursor: "pointer", fontSize: 14, lineHeight: "26px" }}>✕</button>
               </div>
