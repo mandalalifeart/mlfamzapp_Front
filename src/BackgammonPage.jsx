@@ -22,6 +22,7 @@ const SPECS = [
 // Prompts for Gemini print generation (per the user 2026-12-08)
 const PROMPTS = [
   "Ancient wall painting of floral pattern in city palace at jaipur india historical indian art of textured background",
+  "create a backgamon board, that will be printed on fabric 46x30cm , print is done with bkocks , i want the motif and colors to be : Ancient wall painting of floral pattern in city palace at jaipur india",
 ];
 
 const GROUPS = [
@@ -52,7 +53,10 @@ const GROUPS = [
       ["backgammon_navy_tulip_motif.png", "🌷 Tulip motif alone (transparent PNG)"],
     ],
     items: [
-      ["backgammon_navy_tulip_turkish_border_300dpi.png", "Print artwork with the new Turkish border (tulip + carnation vine, rosette corners)"],
+      ["user_jaipur_palace_navy.jpg", "⭐ Jaipur City Palace – navy, ivory + indigo triangles, floral bar, red floral border (9 Dec)"],
+      ["user_jaipur_palace_5_colorways.jpg", "Jaipur City Palace collection – 5 colourways (terracotta, rose, sage, saffron, ivory)"],
+      ["navy_tulip_turkish_border_v2.jpg", "Navy tulip board – Turkish border v2: big tulip + carnation, 2.8 cm border"],
+      ["navy_tulip_turkish_border_v1.jpg", "Navy tulip board – Turkish border v1 (too small)"],
       ["backgammon_navy_tulip_300dpi.png", "Print artwork (from your design) – flat, exact sizes"],
       ["user_design_navy_tulip_plain.jpg", "Navy + gold, empty field: Iznik tulip/carnation triangles alternating with plain gold-outline triangles, velvet pouch (9 Dec)"],
       ["user_design_navy_tulip_mandala.jpg", "Navy + gold: lattice triangles alternating with Iznik tulip/carnation triangles, a coloured mandala in each half, velvet pouch with tassels (9 Dec)"],
