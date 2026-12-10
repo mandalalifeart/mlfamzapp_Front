@@ -740,13 +740,17 @@ function AllYearsTable({ data }) {
         const c = cur === "EUR, SEK" ? "EUR" : cur;
         if (!v.payable && !v.vat && !v.deductible) return;
         byCur[c] = byCur[c] || {};
-        const o = byCur[c][y] || { vat: 0, deductible: 0, payable: 0 };
-        byCur[c][y] = { vat: o.vat + v.vat, deductible: o.deductible + v.deductible, payable: o.payable + v.payable };
+        const o = byCur[c][y] || { vat: 0, deductible: 0, payable: 0, localInput: 0, importVat: 0 };
+        byCur[c][y] = { vat: o.vat + v.vat, deductible: o.deductible + v.deductible, payable: o.payable + v.payable,
+          localInput: o.localInput + (v.localInput ?? v.deductible ?? 0), importVat: o.importVat + (v.importVat || 0) };
       })
     );
     Object.entries(byCur).forEach(([cur, ys]) => lines.push({ key: `${r.key}-${cur}`, country: r.key, label: r.label, cur, years: ys }));
   });
   const paidFor = (country, cur) => (country === "OSS" ? 0 : data.paid?.[country]?.[cur] || 0);
+  const refundFor = (country, cur) => (country === "OSS" ? 0 : data.refunds?.[country]?.[cur] || 0);
+  const sumField = (l, fld) => years.reduce((s, y) => s + (l.years[y]?.[fld] || 0), 0);
+  const ext = (ls, fn, inEur) => ls.reduce((s, l) => s + (inEur ? toEur(l.cur, lastYear, fn(l)) : fn(l)), 0);
   const viaLines = Object.entries(data.paidVia || {}).flatMap(([label, curs]) => Object.entries(curs).map(([cur, v]) => ({ label, cur, v })));
   const lastYear = years[years.length - 1];
   const paidEur = (cur, v) => toEur(cur, lastYear, v);
@@ -754,6 +758,8 @@ function AllYearsTable({ data }) {
   const otherLines = lines.filter((l) => l.cur !== "EUR");
   const rowTotal = (l) => years.reduce((s, y) => s + (l.years[y]?.payable || 0), 0);
   const sumYear = (ls, y, inEur) => ls.reduce((s, l) => s + (inEur ? toEur(l.cur, y, l.years[y]?.payable || 0) : l.years[y]?.payable || 0), 0);
+  const refundsEur = eurLines.reduce((s, l) => s + refundFor(l.country, "EUR"), 0);
+  const refundsOther = otherLines.reduce((s, l) => s + toEur(l.cur, lastYear, refundFor(l.country, l.cur)), 0);
   const eurPaid = eurLines.reduce((s, l) => s + paidFor(l.country, "EUR"), 0) + viaLines.filter((v) => v.cur === "EUR").reduce((s, v) => s + v.v, 0);
   const otherPaidEur = otherLines.reduce((s, l) => s + paidEur(l.cur, paidFor(l.country, l.cur)), 0)
     + viaLines.filter((v) => v.cur !== "EUR").reduce((s, v) => s + paidEur(v.cur, v.v), 0);
@@ -772,10 +778,14 @@ function AllYearsTable({ data }) {
         );
       })}
       <td style={num({ fontWeight: 700 })}>{fmt(rowTotal(l))}</td>
+      <td style={num({ color: "#555" })}>{sumField(l, "localInput") ? fmt(sumField(l, "localInput")) : "–"}</td>
+      <td style={num({ color: "#555" })}>{sumField(l, "importVat") ? fmt(sumField(l, "importVat")) : "–"}</td>
       <td style={num({ color: "#1f5fbf" })}>{paidFor(l.country, l.cur) ? fmt(paidFor(l.country, l.cur)) : "–"}</td>
+      <td style={num({ color: "#1b7f3b" })}>{refundFor(l.country, l.cur) ? fmt(-refundFor(l.country, l.cur)) : "–"}</td>
+      <td style={num({ fontWeight: 700, color: "#1f5fbf" })}>{paidFor(l.country, l.cur) || refundFor(l.country, l.cur) ? fmt(paidFor(l.country, l.cur) - refundFor(l.country, l.cur)) : "–"}</td>
     </tr>
   );
-  const totalRow = (key, label, cur, ls, inEur, paid, strong) => (
+  const totalRow = (key, label, cur, ls, inEur, paid, strong, extra = {}) => (
     <tr key={key} style={{ background: strong ? "#eaf2ff" : "#f7fbff" }}>
       <td style={cell({ fontWeight: 700 })}>{label}</td>
       <td style={cell({ fontWeight: 700 })}>{cur}</td>
@@ -784,7 +794,11 @@ function AllYearsTable({ data }) {
         return <td key={y} style={num({ fontWeight: 700 })}>{v ? fmt(v) : "–"}</td>;
       })}
       <td style={num({ fontWeight: 700 })}>{fmt(years.reduce((s, y) => s + (typeof ls === "function" ? ls(y) : sumYear(ls, y, inEur)), 0))}</td>
+      <td style={num({ fontWeight: 700 })}>{fmt(extra.local || 0)}</td>
+      <td style={num({ fontWeight: 700 })}>{fmt(extra.imp || 0)}</td>
       <td style={num({ fontWeight: 700, color: "#1f5fbf" })}>{fmt(paid)}</td>
+      <td style={num({ fontWeight: 700, color: "#1b7f3b" })}>{fmt(-(extra.ref || 0))}</td>
+      <td style={num({ fontWeight: 700, color: "#1f5fbf" })}>{fmt(paid - (extra.ref || 0))}</td>
     </tr>
   );
   const download = async () => {
@@ -792,15 +806,16 @@ function AllYearsTable({ data }) {
     const wb = new ExcelJS.Workbook();
     const ws = wb.addWorksheet("VAT per year");
     const add = (vals, bold) => { const r = ws.addRow(vals); if (bold) r.font = { bold: true }; };
-    add(["Country", "Currency", ...years, "Total", "Paid (Wise)"], true);
-    eurLines.forEach((l) => add([l.label, l.cur, ...years.map((y) => l.years[y]?.payable ?? null), rowTotal(l), paidFor(l.country, l.cur) || null]));
-    viaLines.filter((v) => v.cur === "EUR").forEach((v) => add([v.label, v.cur, ...years.map(() => null), null, v.v]));
-    add(["Total EUR countries", "EUR", ...years.map((y) => sumYear(eurLines, y, false)), years.reduce((s, y) => s + sumYear(eurLines, y, false), 0), eurPaid], true);
-    otherLines.forEach((l) => add([l.label, l.cur, ...years.map((y) => l.years[y]?.payable ?? null), rowTotal(l), paidFor(l.country, l.cur) || null]));
-    viaLines.filter((v) => v.cur !== "EUR").forEach((v) => add([v.label, v.cur, ...years.map(() => null), null, v.v]));
-    add(["Total other currencies (in EUR)", "EUR", ...years.map((y) => sumYear(otherLines, y, true)), years.reduce((s, y) => s + sumYear(otherLines, y, true), 0), otherPaidEur], true);
+    add(["Country", "Currency", ...years, "Total", "Input VAT local", "Import VAT", "Paid (Wise)", "Refunds", "Net paid"], true);
+    const xl = (l) => [rowTotal(l), sumField(l, "localInput") || null, sumField(l, "importVat") || null, paidFor(l.country, l.cur) || null, refundFor(l.country, l.cur) ? -refundFor(l.country, l.cur) : null, (paidFor(l.country, l.cur) - refundFor(l.country, l.cur)) || null];
+    eurLines.forEach((l) => add([l.label, l.cur, ...years.map((y) => l.years[y]?.payable ?? null), ...xl(l)]));
+    viaLines.filter((v) => v.cur === "EUR").forEach((v) => add([v.label, v.cur, ...years.map(() => null), null, null, null, v.v, null, v.v]));
+    add(["Total EUR countries", "EUR", ...years.map((y) => sumYear(eurLines, y, false)), years.reduce((s, y) => s + sumYear(eurLines, y, false), 0), null, null, eurPaid, -refundsEur, eurPaid - refundsEur], true);
+    otherLines.forEach((l) => add([l.label, l.cur, ...years.map((y) => l.years[y]?.payable ?? null), ...xl(l)]));
+    viaLines.filter((v) => v.cur !== "EUR").forEach((v) => add([v.label, v.cur, ...years.map(() => null), null, null, null, v.v, null, v.v]));
+    add(["Total other currencies (in EUR)", "EUR", ...years.map((y) => sumYear(otherLines, y, true)), years.reduce((s, y) => s + sumYear(otherLines, y, true), 0), null, null, otherPaidEur, -refundsOther, otherPaidEur - refundsOther], true);
     add(["GRAND TOTAL (EUR)", "EUR", ...years.map((y) => sumYear(eurLines, y, false) + sumYear(otherLines, y, true)),
-      years.reduce((s, y) => s + sumYear(eurLines, y, false) + sumYear(otherLines, y, true), 0), eurPaid + otherPaidEur], true);
+      years.reduce((s, y) => s + sumYear(eurLines, y, false) + sumYear(otherLines, y, true), 0), null, null, eurPaid + otherPaidEur, -(refundsEur + refundsOther), eurPaid + otherPaidEur - refundsEur - refundsOther], true);
     ws.columns.forEach((c, i) => { c.width = i === 0 ? 36 : 13; if (i >= 2) c.numFmt = "#,##0.00"; });
     const buf = await wb.xlsx.writeBuffer();
     const a = document.createElement("a");
@@ -809,7 +824,7 @@ function AllYearsTable({ data }) {
     a.click();
   };
   const sep = (t) => (
-    <tr key={`sep-${t}`}><td colSpan={years.length + 4} style={cell({ fontWeight: 700, background: "#fafafa", color: "#555" })}>{t}</td></tr>
+    <tr key={`sep-${t}`}><td colSpan={years.length + 8} style={cell({ fontWeight: 700, background: "#fafafa", color: "#555" })}>{t}</td></tr>
   );
   return (
     <div style={cardStyle({ overflowX: "auto" })}>
@@ -824,7 +839,11 @@ function AllYearsTable({ data }) {
             <th style={head({ width: "1%" })}>Cur.</th>
             {years.map((y) => <th key={y} style={head({ textAlign: "right" })}>{y}</th>)}
             <th style={head({ textAlign: "right" })}>Total</th>
+            <th style={head({ textAlign: "right" })} title="Deductible input VAT on local purchase invoices (/wise), all years - already deducted in the yearly numbers">Input VAT local</th>
+            <th style={head({ textAlign: "right" })} title="Import VAT (EUSt) typed in on /vat, all years - already deducted">Import VAT</th>
             <th style={head({ textAlign: "right" })} title="Paid to that country's tax office from Wise (all years)">Paid</th>
+            <th style={head({ textAlign: "right" })} title="VAT refunds received from that tax office on Wise (reclaimed input/import VAT)">Refunds</th>
+            <th style={head({ textAlign: "right" })} title="Paid minus refunds received">Net paid</th>
           </tr>
         </thead>
         <tbody>
@@ -834,15 +853,17 @@ function AllYearsTable({ data }) {
             <tr key={`via-${v.label}`}>
               <td style={cell({ color: "#555" })}>{v.label}</td>
               <td style={cell({ color: "#555" })}>EUR</td>
-              <td style={cell({ color: "#888" })} colSpan={years.length + 1}>paid via the filing agent (not split by country)</td>
+              <td style={cell({ color: "#888" })} colSpan={years.length + 3}>paid via the filing agent (not split by country)</td>
+              <td style={num({ color: "#1f5fbf" })}>{fmt(v.v)}</td>
+              <td style={num()}>–</td>
               <td style={num({ color: "#1f5fbf" })}>{fmt(v.v)}</td>
             </tr>
           ))}
-          {totalRow("t-eur", "Total EUR countries", "EUR", eurLines, false, eurPaid)}
+          {totalRow("t-eur", "Total EUR countries", "EUR", eurLines, false, eurPaid, false, { local: ext(eurLines, (l) => sumField(l, "localInput")), imp: ext(eurLines, (l) => sumField(l, "importVat")), ref: refundsEur })}
           {sep("Other currencies (own currency; total below in EUR at the ECB rate of 30 June of each year)")}
           {otherLines.map(lineRow)}
-          {totalRow("t-oth", "Total other currencies (in EUR)", "EUR", otherLines, true, otherPaidEur)}
-          {totalRow("t-all", "GRAND TOTAL (EUR)", "EUR", (y) => sumYear(eurLines, y, false) + sumYear(otherLines, y, true), true, eurPaid + otherPaidEur, true)}
+          {totalRow("t-oth", "Total other currencies (in EUR)", "EUR", otherLines, true, otherPaidEur, false, { local: ext(otherLines, (l) => sumField(l, "localInput"), true), imp: ext(otherLines, (l) => sumField(l, "importVat"), true), ref: refundsOther })}
+          {totalRow("t-all", "GRAND TOTAL (EUR)", "EUR", (y) => sumYear(eurLines, y, false) + sumYear(otherLines, y, true), true, eurPaid + otherPaidEur, true, { local: ext(eurLines, (l) => sumField(l, "localInput")) + ext(otherLines, (l) => sumField(l, "localInput"), true), imp: ext(eurLines, (l) => sumField(l, "importVat")) + ext(otherLines, (l) => sumField(l, "importVat"), true), ref: refundsEur + refundsOther })}
         </tbody>
       </table>
       <div style={{ fontSize: "12px", color: "#666", marginTop: "8px" }}>
