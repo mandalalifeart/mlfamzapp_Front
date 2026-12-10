@@ -732,9 +732,39 @@ function AllYearsTable({ data }) {
       })
     )
   );
+  const paidFor = (country, cur) => (country === "OSS" ? 0 : data.paid?.[country]?.[cur] || 0);
+  const paidTotal = (cur) =>
+    Object.values(data.paid || {}).reduce((s, c) => s + (c[cur] || 0), 0) +
+    Object.values(data.paidVia || {}).reduce((s, c) => s + (c[cur] || 0), 0);
+  const download = async () => {
+    const { default: ExcelJS } = await import("exceljs");
+    const wb = new ExcelJS.Workbook();
+    const ws = wb.addWorksheet("VAT per year");
+    ws.addRow(["Country", "Currency", ...years, "Total", "Paid (Wise)"]).font = { bold: true };
+    rows.forEach((r) => currencies(r).forEach((cur) => {
+      const vals = years.map((y) => r.years?.[y]?.[cur]?.payable ?? null);
+      ws.addRow([r.label, cur, ...vals, vals.reduce((a, v) => a + (v || 0), 0), paidFor(r.key, cur) || null]);
+    }));
+    Object.entries(data.paidVia || {}).forEach(([label, curs]) =>
+      Object.entries(curs).forEach(([cur, v]) => ws.addRow([label, cur, ...years.map(() => null), null, v])));
+    Object.keys(totals).sort().forEach((cur) => {
+      const r = ws.addRow(["Total", cur, ...years.map((y) => totals[cur][y] ?? null),
+        Object.values(totals[cur]).reduce((a, v) => a + v, 0), paidTotal(cur)]);
+      r.font = { bold: true };
+    });
+    ws.columns.forEach((c, i) => { c.width = i === 0 ? 34 : 13; if (i >= 2) c.numFmt = "#,##0.00"; });
+    const buf = await wb.xlsx.writeBuffer();
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
+    a.download = `VAT_per_year_${new Date().toISOString().slice(0, 10)}.xlsx`;
+    a.click();
+  };
   return (
     <div style={cardStyle({ overflowX: "auto" })}>
-      <h3 style={{ margin: "0 0 8px", fontSize: "16px" }}>VAT to pay per year</h3>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", margin: "0 0 8px" }}>
+        <h3 style={{ margin: 0, fontSize: "16px" }}>VAT to pay per year</h3>
+        <button onClick={download} style={{ fontSize: "13px", padding: "4px 10px", cursor: "pointer", width: "auto", margin: 0 }}>⬇ Download xlsx</button>
+      </div>
       <table style={{ borderCollapse: "collapse", width: "100%", minWidth: "700px" }}>
         <thead>
           <tr>
@@ -744,6 +774,7 @@ function AllYearsTable({ data }) {
               <th key={y} style={head({ textAlign: "right" })}>{y}</th>
             ))}
             <th style={head({ textAlign: "right" })}>Total</th>
+            <th style={head({ textAlign: "right" })} title="Paid to that country's tax office from Wise (all years)">Paid</th>
           </tr>
         </thead>
         <tbody>
@@ -753,7 +784,7 @@ function AllYearsTable({ data }) {
               return [
                 <tr key={r.key}>
                   <td style={cell({ fontWeight: 600 })}>{r.label}</td>
-                  <td style={cell({ color: "#888" })} colSpan={years.length + 2}>nothing to report</td>
+                  <td style={cell({ color: "#888" })} colSpan={years.length + 3}>nothing to report</td>
                 </tr>,
               ];
             return curs.map((cur, i) => (
@@ -775,9 +806,20 @@ function AllYearsTable({ data }) {
                   );
                 })}
                 <td style={num({ fontWeight: 700 })}>{fmt(years.reduce((s, y) => s + (r.years?.[y]?.[cur]?.payable || 0), 0))}</td>
+                <td style={num({ color: "#1f5fbf" })}>{paidFor(r.key, cur) ? fmt(paidFor(r.key, cur)) : "–"}</td>
               </tr>
             ));
           })}
+          {Object.entries(data.paidVia || {}).flatMap(([label, curs]) =>
+            Object.entries(curs).map(([cur, v]) => (
+              <tr key={`via-${label}-${cur}`}>
+                <td style={cell({ color: "#555" })}>{label}</td>
+                <td style={cell({ color: "#555" })}>{cur}</td>
+                <td style={cell({ color: "#888" })} colSpan={years.length + 1}>paid via the filing agent (not split by country)</td>
+                <td style={num({ color: "#1f5fbf" })}>{fmt(v)}</td>
+              </tr>
+            ))
+          )}
           {Object.keys(totals).sort().map((cur) => (
             <tr key={`total-${cur}`} style={{ background: "#f7fbff" }}>
               <td style={cell({ fontWeight: 700 })}>Total</td>
@@ -786,13 +828,15 @@ function AllYearsTable({ data }) {
                 <td key={y} style={num({ fontWeight: 700 })}>{totals[cur][y] ? fmt(totals[cur][y]) : "–"}</td>
               ))}
               <td style={num({ fontWeight: 700 })}>{fmt(Object.values(totals[cur]).reduce((s, v) => s + v, 0))}</td>
+              <td style={num({ fontWeight: 700, color: "#1f5fbf" })}>{fmt(paidTotal(cur))}</td>
             </tr>
           ))}
         </tbody>
       </table>
       <div style={{ fontSize: "12px", color: "#666", marginTop: "8px" }}>
         VAT on your own return lines (Amazon-collected sales excluded) minus deductible VAT from /wise invoices and typed-in
-        import VAT; green = refund. Hover a number for the split. Years only cover the months uploaded; IT/ES/PL/CZ/IE
+        import VAT; green = refund. Paid = total sent to that country's tax office from Wise (all years; payments from other
+        accounts or by earlier accountants are not included; Estonia also receives the OSS and payroll payments). Hover a number for the split. Years only cover the months uploaded; IT/ES/PL/CZ/IE
         before Taxually are as the reports show them.
       </div>
     </div>
