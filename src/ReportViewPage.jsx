@@ -898,8 +898,18 @@ function useTodayAutoRefresh(startDate, endDate) {
       setLeft(Math.max(0, ms));
       if (ms <= 0) {
         clearInterval(t);
+        // Refresh with the matching preset tag (per the user 2026-12-12: "should refresh with a
+        // today tag", not CUSTOM); explicit dates only when the start matches no rolling preset.
         const start = laDate(new Date(startDate));
-        window.location.href = `/?startDate=${start}&endDate=${laDate(new Date())}`;
+        const today = laDate(new Date());
+        const back = (n) => {
+          const d = new Date(`${today}T12:00:00Z`);
+          d.setUTCDate(d.getUTCDate() - n);
+          return d.toISOString().slice(0, 10);
+        };
+        const preset = { [today]: "today", [back(2)]: "last3days", [back(6)]: "lastWeek", [back(29)]: "last30days" }[start]
+          || (start === `${today.slice(0, 8)}01` ? "thisMonth" : "");
+        window.location.href = preset ? `/?preset=${preset}` : `/?startDate=${start}&endDate=${today}`;
       }
     }, 1000);
     return () => clearInterval(t);
